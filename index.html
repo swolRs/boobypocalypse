@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Boobypocalypse</title>
+<meta name="claude:search" content="A one-tap pixel-art arcade game in the spirit of Flappy Bird. The player taps to flap a blue-footed booby through gaps between rusty pipes, over a post-apocalyptic wasteland of ruined towers, dead trees and cracked road. Keeps a best score, awards bottle-cap medals, and has a settings page with a choice of 8-bit background music and pipe-passing sounds, volume sliders and mute. Works on phones and with a keyboard.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Boobypocalypse">
+<meta name="theme-color" content="#4f8587">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#3a2723;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
+#mute,#gear{position:fixed;right:10px;top:10px;width:44px;height:44px;padding:8px;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#gear{right:58px}
+#mute svg,#gear svg{width:100%;height:100%;display:block}
+button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid #f7f1e1;outline-offset:2px}
+#mute[aria-pressed=true] .on{display:none}
+#mute[aria-pressed=false] .off{display:none}
+#panel{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:16px;background:#2b1d1ab3;overflow-y:auto;touch-action:pan-y}
+#panel[hidden]{display:none}
+#panel form{width:100%;max-width:400px;margin:auto;padding:16px;background:#ead3a0;color:#2b1d1a;border:4px solid #2b1d1a;box-shadow:inset 0 0 0 5px #c4602c,inset 0 0 0 7px #7a311a;font:700 16px/1.3 ui-monospace,Menlo,Consolas,monospace}
+#panel h1{margin:6px 0 10px;text-align:center;font-size:26px;line-height:1.1}
+#panel fieldset{margin:0 0 12px;padding:0;border:0}
+#panel legend{padding:0;margin-bottom:6px;color:#7a311a;font-size:17px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opts label{position:relative;cursor:pointer}
+.opts input{position:absolute;opacity:0;inset:0}
+.opts span{display:flex;align-items:center;min-height:44px;padding:4px 10px;background:#fbf5e4;border:3px solid #2b1d1a;font-size:15px}
+.opts input:checked+span{background:#35c3f5}
+.vol{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:4px;font-size:15px}
+.vol input{flex:1;min-width:0;height:44px;margin:0;accent-color:#c4602c}
+#done{width:100%;min-height:48px;border:3px solid #2b1d1a;background:#c4602c;color:#fff;font:inherit;font-size:18px;cursor:pointer;box-shadow:inset 0 3px #f6bd78,inset 0 -3px #7a311a}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game" role="img" aria-label="Boobypocalypse game. Tap or press space to flap."></canvas></div>
+<button id="gear" aria-label="Settings">
+  <svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#2b1d1a" d="M5 0h4v2h1V1h3v3h-1v1h2v4h-2v1h1v3h-3v-1H9v2H5v-2H4v1H1v-3h1V9H0V5h2V4H1V1h3v1h1z"/><path fill="#f7f1e1" fill-rule="evenodd" d="M6 1h2v2h2V2h2v2h-1v2h2v2h-2v2h1v2h-2v-1H8v2H6v-2H4v1H2v-2h1V8H1V6h2V4H2V2h2v1h2zM5 5v4h4V5z"/></svg>
+</button>
+<button id="mute" aria-label="Mute sound" aria-pressed="false">
+  <svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#2b1d1a" d="M0 4h3V3h1V2h1V1h3v12H5v-1H4v-1H3v-1H0z"/><path fill="#f7f1e1" d="M1 5h3V4h1V3h1V2h1v10H6v-1H5v-1H4V9H1z"/>
+  <path class="on" fill="#f7f1e1" d="M9 5h1v4H9zM11 3h1v8h-1z"/><path class="off" fill="#e2552b" d="M9 5h1v1H9zM10 6h1v1h-1zM11 7h1v1h-1zM12 8h1v1h-1zM12 5h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1H9z"/></svg>
+</button>
+<div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><form>
+  <h1 id="ptitle">Settings</h1>
+  <fieldset><legend>Music</legend><div class="opts" id="musicOpts"></div>
+    <label class="vol" for="mvol">Volume <input id="mvol" type="range" min="0" max="100"></label></fieldset>
+  <fieldset><legend>Pipe sound</legend><div class="opts" id="pointOpts"></div>
+    <label class="vol" for="svol">Effects <input id="svol" type="range" min="0" max="100"></label></fieldset>
+  <button id="done" type="submit">Back to the wasteland</button>
+</form></div>
+<script>
+{
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const cv = $('game'), g = cv.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- tuning (world units are art pixels) ----------
+const GRAV = 480, FLAP = -152, MAXFALL = 185, SPEED = 60;
+const PIPE_W = 26, SPACING = 88, GROUND = 46;
+const gapFor = n => Math.max(56, 68 - n * 0.4);   // gap tightens slowly with score
+
+// ---------- the booby ----------
+const PAL = {o:'#2b1d1a', b:'#7a5338', d:'#543624', e:'#99704c', w:'#fbf5e4', s:'#d8c9ad', h:'#dcb786', t:'#a87a4e',
+  Y:'#ffe884', p:'#1d1413', k:'#a3c3cd', K:'#6d93a3', F:'#35c3f5', G:'#1586c9', x:'#e2552b'};
+const sprite = rows => { const w = Math.max(...rows.map(r => r.length)), [c, x] = mk(w, rows.length);
+  rows.forEach((r, j) => [...r].forEach((q, i) => { if (PAL[q]) { x.fillStyle = PAL[q]; x.fillRect(i, j, 1, 1); } })); return c; };
+const BODY = [
+  '..........oooooo',
+  '........oohhhhhooo',
+  '.......ohhthhhoYYYo',
+  '......ohthhhhoYYYYYo',
+  '......ohhhthhoYYppYo',
+  '...oooohhhhhhoYYppYooo',
+  '.oodwwwhhthhhhoYYYokkkoo',
+  'odddwwwwwhhhhhhoookkkkkko',
+  'oddddwwwwwwhhhwwoKKKKKoo',
+  '.oddddwwwwwwwwwwwoKKoo',
+  '..oodddwwwwwwwwwwsoo',
+  '....oodwwwwwwwwsso',
+  '......oossssssssoo',
+  '.......oFFooooFFo',
+  '......oFFFo..oFFFo',
+  '.....oFFGFFooFFGFFo',
+  '.....oFGFGFooFGFGFo',
+  '......ooooo..ooooo'];
+const WINGS = [
+  ['.ooo......','obebo.....','obbebooo..','.obbbebbo.','.oddbbbbbo','..ooddddo.','....oooo..'],
+  ['..........','..........','ooooooooo.','obebebbbbo','.obbbbbbbo','..odddddo.','...ooooo..'],
+  ['..........','..........','..oooooo..','.obbbbbbo.','.obbebbbo.','obbebbdo..','obebddo...','odddoo....','.ooo......']];
+const birds = WINGS.map(wg => { const [c, x] = mk(26, 20); x.drawImage(sprite(BODY), 0, 0); x.drawImage(sprite(wg), 3, 5); return c; });
+const deadBird = (() => { const rows = BODY.slice();
+  rows[3] = '......ohthhhhopYYYpo'; rows[4] = '......ohhhthhoYpYpYo'; rows[5] = '...oooohhhhhhoYYpYYooo'; rows[6] = '.oodwwwhhthhhhopYpokkkoo';
+  const [c, x] = mk(26, 20); x.drawImage(sprite(rows), 0, 0); x.drawImage(sprite(WINGS[0]), 3, 5); return c; })();
+
+// ---------- scenery: each layer is one tile that wraps ----------
+const TILE = 384;
+const layer = (h, fn) => { const [c, x] = mk(TILE, h);
+  const P = (col, a, b, w, hh) => { x.fillStyle = col; a = ((a % TILE) + TILE) % TILE; x.fillRect(a, b, w, hh); if (a + w > TILE) x.fillRect(a - TILE, b, w, hh); };
+  const E = (a, b, w, hh) => { a = ((a % TILE) + TILE) % TILE; x.clearRect(a, b, w, hh); if (a + w > TILE) x.clearRect(a - TILE, b, w, hh); };
+  fn(P, E, h); return c; };
+
+function ruins(P, E, H, o) {
+  for (let x = 0; x < TILE - 6;) {
+    const w = Math.min(ri(o.w[0], o.w[1]), TILE - x), h = ri(o.h[0], o.h[1]);
+    let bite = ri(0, 8); const lean = rnd() < .5 ? 1 : -1;
+    const top = [];
+    for (let i = 0; i < w; i++) { if (rnd() < .45) bite = clamp(bite + ri(-3, 3) + lean, 0, 20); top[i] = H - h + bite; }
+    for (let i = 0; i < w; i++) { P(i < 3 ? o.lit : i > w - 5 ? o.dark : o.base, x + i, top[i], 1, H - top[i]); }
+    for (let k = 0; k < 3; k++) { const i = ri(2, w - 3); P(o.dark, x + i, top[i] - ri(3, 8), 1, 9); }   // rebar
+    for (let yy = H - h + 24; yy < H - 6; yy += o.win[1] + 4)
+      for (let i = 5; i < w - 7; i += o.win[0] + 3) { const r = rnd();
+        if (r < .62) P(o.dark, x + i, yy, o.win[0], o.win[1]); else if (r < .72) E(x + i, yy, o.win[0], o.win[1]); }
+    if (rnd() < .6) { const by = H - ri(20, h - 25), bw = ri(5, 9);                 // blast hole
+      for (let j = 0; j < bw; j++) { const q = Math.round(Math.sin((j + .5) / bw * Math.PI) * bw * .7); E(x + (w >> 1) - q, by + j, q * 2, 1); } }
+    x += w + ri(o.gap[0], o.gap[1]);
+  }
+}
+const far = layer(130, (P, E, H) => ruins(P, E, H, {w:[18,34], h:[52,122], gap:[0,8], win:[2,3], base:'#a9ad8a', lit:'#bcbd95', dark:'#8f9a80'}));
+const mid = layer(96, (P, E, H) => {
+  ruins(P, E, H, {w:[24,44], h:[28,72], gap:[10,34], win:[3,4], base:'#7f7a66', lit:'#99906f', dark:'#605f55'});
+  // broken overpass
+  const oy = H - 34;
+  P('#605f55', 20, oy, 118, 7); P('#99906f', 20, oy, 118, 2); P('#605f55', 138, oy + 3, 5, 3); P('#605f55', 143, oy + 6, 1, 7); P('#605f55', 140, oy + 6, 1, 5);
+  for (let i = 0; i < 3; i++) { P('#605f55', 32 + i * 40, oy + 7, 8, 40); P('#7f7a66', 32 + i * 40, oy + 7, 3, 40); }
+  for (let i = 0; i < 16; i++) P('#605f55', 170 + i, oy + 4 + i, 1, 10);
+  P('#605f55', 186, oy + 8, 56, 7); P('#99906f', 186, oy + 8, 56, 2); P('#605f55', 210, oy + 15, 8, 40);
+  // leaning water tower
+  const wx = 292, wy = H - 78;
+  P('#605f55', wx + 4, wy - 4, 16, 2); P('#605f55', wx + 1, wy - 2, 22, 2); P('#7f7a66', wx, wy, 24, 18); P('#99906f', wx + 2, wy, 5, 18); P('#605f55', wx + 18, wy, 6, 18); P('#605f55', wx, wy + 16, 24, 3); E(wx + 10, wy + 5, 4, 5);
+  for (let i = 0; i < 60; i++) { P('#605f55', wx + 3 - (i >> 4), wy + 19 + i, 2, 1); P('#605f55', wx + 19 + (i >> 4), wy + 19 + i, 2, 1); if (i % 20 < 16) P('#605f55', wx + 4 + (i % 20), wy + 19 + i, 1, 1); }
+});
+const near = layer(64, (P, E, H) => {
+  const C = '#4c4240', L = '#665550';
+  let h = 9; for (let i = 0; i < TILE; i++) { if (rnd() < .4) h = clamp(h + ri(-2, 2), 4, 15); if (i > TILE - 12) h = Math.max(4, h - (h > 9 ? 1 : -1)); P(C, i, H - h, 1, h); P(L, i, H - h, 1, 1); }
+  const branch = (x, y, a, n) => { for (let i = 0; i < n; i++) { x += Math.cos(a); y += Math.sin(a); if (y < 1) return; P(C, Math.round(x), Math.round(y), n > 13 ? 3 : n > 7 ? 2 : 1, 1); }
+    if (n > 4) { branch(x, y, a - .35 - rnd() * .4, n * .66); branch(x, y, a + .35 + rnd() * .4, n * .66); } };
+  [38, 168, 330].forEach(x => branch(x, H - 6, -1.57 + (rnd() - .5) * .3, 19));
+  // dead car
+  const cx = 96, cy = H - 25;
+  P(C, cx + 8, cy, 17, 2); P(C, cx + 6, cy + 2, 2, 6); P(C, cx + 15, cy + 2, 2, 6); P(C, cx + 25, cy + 2, 2, 6); P(C, cx, cy + 8, 36, 8); P(L, cx, cy + 8, 36, 1); P(L, cx + 8, cy, 17, 1); P(C, cx + 4, cy + 16, 6, 3); P(C, cx + 26, cy + 16, 6, 3);
+  // bent sign
+  P(C, 226, H - 44, 2, 40); for (let i = 0; i < 8; i++) { P('#a8823c', 226 - i, H - 56 + i, 2 + i * 2, 1); P('#a8823c', 219 + i, H - 48 + i, 16 - i * 2, 1); } P(C, 226, H - 53, 2, 6); P(C, 226, H - 45, 2, 2);
+  // power pole
+  P(C, 276, H - 58, 3, 56); P(C, 266, H - 53, 23, 2); P(C, 267, H - 56, 2, 3); P(C, 285, H - 56, 2, 3); for (let i = 0; i < 26; i++) P(C, 287 + (i >> 2), H - 51 + i, 1, 1);
+});
+const soil = layer(GROUND, P => {
+  P('#2b1d1a', 0, 0, TILE, 1); P('#8d8478', 0, 1, TILE, 2); P('#6b635c', 0, 3, TILE, 9); P('#4c4541', 0, 12, TILE, 2); P('#2b1d1a', 0, 14, TILE, 1);
+  for (let i = 0; i < TILE; i += 32) { P('#d8ab48', i, 6, 17, 3); P('#6b635c', i + ri(3, 12), 6, ri(1, 3), 3); P('#a8823c', i, 8, 17, 1); }
+  for (let k = 0; k < 14; k++) { let x = ri(0, TILE); for (let y = 2; y < 13; y++) { P('#3b3431', x, y, 1, 1); x += ri(-1, 1); } }
+  P('#c99a62', 0, 15, TILE, GROUND); P('#dcb377', 0, 15, TILE, 2);
+  for (let k = 0; k < 34; k++) { let x = ri(0, TILE), y = ri(19, 40); for (let i = 0; i < ri(6, 16); i++) { P('#9c6f45', x, y, 1, 1); x++; if (rnd() < .5) y += ri(-1, 1); } }
+  for (let k = 0; k < 26; k++) { const x = ri(0, TILE), y = ri(20, 42), w = ri(2, 5); P('#9c6f45', x, y, w, 2); P('#e6c78f', x, y, w, 1); }
+  // half-buried bone and hubcap
+  P('#f1e6c8', 70, 27, 13, 2); P('#f1e6c8', 68, 25, 3, 3); P('#f1e6c8', 68, 28, 3, 3); P('#f1e6c8', 82, 25, 3, 3); P('#f1e6c8', 82, 28, 3, 3);
+  P('#6b635c', 251, 26, 8, 8); P('#8d8478', 252, 25, 6, 10); P('#4c4541', 254, 29, 2, 2);
+});
+
+// ---------- rusty pipes ----------
+const RUST = ['#2b1d1a','#8c3a1d','#c4602c','#e89850','#f6bd78','#e08a45','#c4602c','#b04f25','#9b431f','#7a311a','#5c2415','#2b1d1a'];
+const shade = (x, w) => { if (x === 0 || x === w - 1) return RUST[0]; const t = (x - 1) / (w - 2); return RUST[1 + Math.min(9, Math.floor(t * 10))]; };
+const PIPE_H = 420, CAP = 13;
+const pipes = [0, 1, 2, 3].map(() => { const [c, x] = mk(PIPE_W + 4, PIPE_H), R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  for (let i = 0; i < PIPE_W; i++) R(shade(i, PIPE_W), i + 2, 0, 1, PIPE_H);
+  for (let k = 0; k < 60; k++) {                                       // corrosion blotches
+    const bx = ri(4, PIPE_W - 6), by = ri(16, PIPE_H - 10), n = ri(2, 6), col = ['#7a311a', '#5c2415', '#d9772f', '#8f7a5c'][ri(0, 3)];
+    for (let j = 0; j < n; j++) { const w = ri(2, 6); R(col, clamp(bx + ri(-2, 1), 3, PIPE_W - 5), by + j, w > 4 ? 4 : w, 1); } }
+  for (let y = 46 + ri(0, 14); y < PIPE_H; y += 52) {                  // riveted seams
+    R('#2b1d1a', 2, y, PIPE_W, 1); R('#5c2415', 3, y + 1, PIPE_W - 2, 5); R('#c4602c', 3, y + 1, PIPE_W - 2, 1); R('#2b1d1a', 2, y + 6, PIPE_W, 1);
+    for (let i = 6; i < PIPE_W; i += 5) { R('#f6bd78', i, y + 3, 1, 1); R('#2b1d1a', i + 1, y + 4, 1, 1); } }
+  for (let k = 0; k < 3; k++) { const hx = ri(8, 16), hy = 30 + k * 120 + ri(0, 40);   // eaten-through holes
+    R('#2b1d1a', hx + 1, hy, 5, 7); R('#2b1d1a', hx, hy + 1, 7, 5); R('#f6bd78', hx + 1, hy + 7, 5, 1); R('#5c2415', hx + 2, hy + 8, 1, ri(5, 12)); R('#5c2415', hx + 5, hy + 8, 1, ri(3, 8)); }
+  for (let i = 0; i < PIPE_W + 4; i++) R(shade(i, PIPE_W + 4), i, 0, 1, CAP);
+  R('#2b1d1a', 0, 0, PIPE_W + 4, 1); R('#f6bd78', 2, 1, 15, 1); R('#2b1d1a', 0, CAP - 1, PIPE_W + 4, 1); R('#5c2415', 3, CAP, PIPE_W - 2, 2);
+  for (let i = 5; i < PIPE_W + 2; i += 6) { R('#2b1d1a', i, 5, 3, 3); R('#f6bd78', i, 5, 2, 2); }
+  for (let k = 0; k < 5; k++) R('#7a311a', ri(3, PIPE_W - 3), ri(2, 9), ri(2, 4), 1);
+  R('#2b1d1a', 0, 0, ri(1, 3), 2); R('#2b1d1a', PIPE_W + 1, CAP - 3, 3, 2);           // chipped lip
+  const f = mk(PIPE_W + 4, PIPE_H); f[1].translate(0, PIPE_H); f[1].scale(1, -1); f[1].drawImage(c, 0, 0);
+  return {up: c, down: f[0]}; });
+
+// ---------- bitmap type ----------
+const F5 = {A:'01110 10001 11111 10001 10001',B:'11110 10001 11110 10001 11110',C:'01111 10000 10000 10000 01111',D:'11110 10001 10001 10001 11110',E:'11111 10000 11110 10000 11111',F:'11111 10000 11110 10000 10000',G:'01111 10000 10011 10001 01111',H:'10001 10001 11111 10001 10001',I:'111 010 010 010 111',K:'10001 10010 11100 10010 10001',L:'10000 10000 10000 10000 11111',M:'10001 11011 10101 10001 10001',N:'10001 11001 10101 10011 10001',O:'01110 10001 10001 10001 01110',P:'11110 10001 11110 10000 10000',R:'11110 10001 11110 10010 10001',S:'01111 10000 01110 00001 11110',T:'11111 00100 00100 00100 00100',U:'10001 10001 10001 10001 01110',V:'10001 10001 10001 01010 00100',W:'10001 10001 10101 11011 10001',Y:'10001 01010 00100 00100 00100',
+ 0:'01110 10011 10101 11001 01110',1:'0110 1110 0110 0110 1111',2:'11110 00001 01110 10000 11111',3:'11110 00001 01110 00001 11110',4:'10010 10010 11111 00010 00010',5:'11111 10000 11110 00001 11110',6:'01110 10000 11110 10001 01110',7:'11111 00001 00010 00100 00100',8:'01110 10001 01110 10001 01110',9:'01110 10001 01111 00001 01110','!':'1 1 1 0 1',' ':'000 000 000 000 000'};
+for (const k in F5) F5[k] = F5[k].split(' ');
+const cache = {};
+function word(str, s, col, line) {
+  const key = [str, s, col, line].join(); if (cache[key]) return cache[key];
+  const w = [...str].reduce((a, q) => a + F5[q][0].length + 1, -1), pad = line ? s > 1 ? 2 : 1 : 0;
+  const [c, x] = mk(w * s + pad * 2, 5 * s + pad * 2 + (line && s > 1 ? 1 : 0));
+  const pass = (dx, dy, f) => { let a = 0; x.fillStyle = f; for (const q of str) { F5[q].forEach((r, j) => [...r].forEach((b, i) => { if (b === '1') x.fillRect(pad + (a + i) * s + dx, pad + j * s + dy, s, s); })); a += F5[q][0].length + 1; } };
+  if (line) for (let dx = -pad; dx <= pad; dx++) for (let dy = -pad; dy <= pad + (s > 1 ? 1 : 0); dy++) pass(dx, dy, line);
+  pass(0, 0, col); return cache[key] = c;
+}
+const text = (str, cx, y, s, col, line) => { const c = word(String(str), s, col, line); g.drawImage(c, Math.round(cx - c.width / 2), Math.round(y)); };
+
+// ---------- sound ----------
+let ac, master, fxBus, musBus, noiseBuf, muted = false, best = 0, paused = false;
+const set = {music: 'drift', point: 'cap', mvol: 55, svol: 80};
+try { best = +localStorage.getItem('booby-best') || 0; muted = localStorage.getItem('booby-mute') === '1'; Object.assign(set, JSON.parse(localStorage.getItem('booby-set') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('booby-best', best); localStorage.setItem('booby-mute', muted ? '1' : '0'); localStorage.setItem('booby-set', JSON.stringify(set)); } catch {} };
+const levels = () => { if (!ac) return; master.gain.value = muted ? 0 : 1; fxBus.gain.value = (set.svol / 100) ** 2 * 1.5; musBus.gain.value = (set.mvol / 100) ** 2 * 1.5; };
+const wake = () => { try {
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); fxBus = ac.createGain(); musBus = ac.createGain();
+    fxBus.connect(master); musBus.connect(master); master.connect(ac.destination); levels();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const n = noiseBuf.getChannelData(0); let v = 0; for (let i = 0; i < n.length; i++) { if (i % 5 === 0) v = Math.random() * 2 - 1; n[i] = v; } }
+  if (ac.state !== 'running' && !document.hidden) ac.resume()?.catch(() => {}); } catch {} };
+// one voice: pitch slides f0 to f1, quick attack, decays over d seconds
+function voice(bus, type, f0, f1, d, vol, t, soft = .004) { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + d);
+  a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(vol, t + soft); a.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(a).connect(bus); o.start(t); o.stop(t + d + .02); }
+function hiss(bus, freq, q, d, vol, t) { const o = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); o.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(f).connect(a).connect(bus); o.start(t, Math.random() * .4); o.stop(t + d + .02); }
+const live = () => ac?.state === 'running';
+const tone = (type, f0, f1, d, vol, at = 0) => { if (live()) voice(fxBus, type, f0, f1, d, vol, ac.currentTime + at); };
+const puff = (f, q, d, vol, at = 0) => { if (live()) hiss(fxBus, f, q, d, vol, ac.currentTime + at); };
+const POINTS = {
+  cap:   ['Bottle cap', () => { tone('triangle', 2093, 2060, .12, .16); tone('sine', 3322, 3290, .09, .08); tone('triangle', 2637, 2600, .2, .13, .07); }],
+  clank: ['Pipe clank', () => { tone('triangle', 311, 300, .28, .26); tone('square', 497, 490, .12, .05); tone('sine', 843, 835, .22, .12); puff(2600, 2, .04, .3); }],
+  drip:  ['Toxic drip', () => { tone('sine', 420, 1250, .09, .3); tone('sine', 620, 1700, .08, .16, .1); }],
+  geiger:['Geiger tick', () => { [0, .035, .085, .11].forEach(a => puff(3200, 3, .02, .6, a)); }],
+  honk:  ['Booby honk', () => { tone('sawtooth', 330, 392, .08, .1); tone('sawtooth', 415, 294, .14, .1, .09); }],
+  thump: ['Soft thump', () => { tone('sine', 190, 70, .16, .5); puff(700, 1, .05, .15); }]};
+const sfx = { flap: () => tone('triangle', 260, 620, .11, .2), point: () => (POINTS[set.point] || POINTS.cap)[1](),
+  hit: () => { tone('sawtooth', 220, 50, .2, .25); puff(900, .8, .12, .5); }, honk: () => tone('sawtooth', 520, 130, .45, .1, .12) };
+
+// ---------- music: tiny original loops, 16th-note steps, '.' is a rest ----------
+const semi = {c:0,d:2,e:4,f:5,g:7,a:9,b:11}, hz = n => 440 * 2 ** ((semi[n[0]] + (n[1] === '#' ? 1 : 0) + 12 * (+n.at(-1) + 1) - 69) / 12);
+const seq = q => q.trim().split(/\s+/);
+const TUNES = {
+  drift: {name: 'Ash drift', step: .21, parts: [            // slow and hollow
+    ['triangle', .2, 3.2, seq('a2 . . . . . . . e2 . . . . . . . f2 . . . . . . . e2 . . . . . g2 . a2 . . . . . . . c3 . . . . . . . d2 . . . . . . . e2 . . . . . . .')],
+    ['square', .022, .9, seq('a3 . e4 . . . c4 . . . b3 . . . . . a3 . c4 . . . f4 . . . e4 . . . . . a3 . e4 . . . g4 . . . e4 . . . c4 . d4 . . . a3 . . . b3 . g#3 . . . . .')]],
+    noise: '........x...............x.......'},
+  march: {name: 'Rust march', step: .155, parts: [          // plodding, a bit menacing
+    ['triangle', .22, .3, seq('d2 . d2 . . d2 . . d#2 . . . d2 . . . d2 . d2 . . d2 . . c2 . . . a#1 . c2 . d2 . d2 . . d2 . . d#2 . . . f2 . . . g2 . . g2 . . f2 . d#2 . . . c2 . . .')],
+    ['square', .025, .35, seq('. . . . d4 . . . . . d#4 . d4 . . . . . . . a3 . . . . . c4 . a#3 . . . . . . . d4 . . . . . f4 . d#4 . . . d4 . . . . c4 . . a#3 . . . . . . .')]],
+    noise: 'o...x...o..ox...'},
+  radio: {name: 'Last radio', step: .185, parts: [          // lonely music box through static
+    ['triangle', .13, 1.6, seq('e2 . . . b2 . . . c3 . . . g2 . . . d3 . . . a2 . . . b2 . . . f#2 . . . e2 . . . b2 . . . a2 . . . e3 . . . c3 . . . b2 . . . e2 . . . . . . .')],
+    ['sine', .085, .8, seq('b4 . . g4 . . e4 . g4 . . . e4 . . . f#4 . . a4 . . f#4 . d#4 . . . . . . . b4 . . g4 . . e4 . c5 . . b4 . . a4 . g4 . . . f#4 . . . e4 . . . . . . .')]],
+    noise: '..x........x..x..........x......'}};
+let pos = 0, due = 0;
+function music() {                                             // schedules a little ahead of the clock
+  const m = TUNES[set.music]; if (!m || !live() || muted) { due = 0; return; }
+  const now = ac.currentTime; if (due < now - .3 || !due) due = now + .06;
+  while (due < now + .35) {
+    for (const [type, vol, len, notes] of m.parts) { const n = notes[pos % notes.length]; if (n !== '.') { const f = hz(n); voice(musBus, type, f, f, len, vol, due, .015); if (type === 'square') voice(musBus, type, f, f, len * .7, vol * .4, due + m.step * 3, .015); } }
+    const x = m.noise[pos % m.noise.length]; if (x === 'x') hiss(musBus, set.music === 'march' ? 5200 : 1500, .7, set.music === 'drift' ? 1.4 : .07, set.music === 'drift' ? .035 : .06, due); else if (x === 'o') voice(musBus, 'sine', 110, 42, .16, .3, due);
+    pos++; due += m.step;
+  }
+}
+setInterval(music, 90);
+const tune = () => { pos = 0; due = 0; if (musBus) { musBus.disconnect(); musBus = ac.createGain(); musBus.connect(master); levels(); } music(); };
+document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend()?.catch(() => {}) : wake(); });
+
+// ---------- settings ----------
+const muteTo = v => { muted = v; $('mute').setAttribute('aria-pressed', v); levels(); save(); };
+$('mute').setAttribute('aria-pressed', muted);
+$('mute').addEventListener('click', e => { wake(); muteTo(!muted); e.currentTarget.blur(); });
+const radios = (id, name, list) => { $(id).innerHTML = list.map(([k, n]) => `<label><input type="radio" name="${name}" id="${name}-${k}" value="${k}"><span>${n}</span></label>`).join(''); };
+radios('musicOpts', 'music', [...Object.entries(TUNES).map(([k, m]) => [k, m.name]), ['off', 'No music']]);
+radios('pointOpts', 'point', Object.entries(POINTS).map(([k, p]) => [k, p[0]]));
+const fill = () => { for (const n of ['music', 'point']) { const e = $(n + '-' + set[n]); if (e) e.checked = true; } $('mvol').value = set.mvol; $('svol').value = set.svol; };
+const panel = open => { paused = open; $('panel').hidden = !open; if (open) { fill(); $('done').focus({preventScroll: true}); } else $('gear').blur(); };
+$('gear').addEventListener('click', () => { wake(); panel(true); });
+$('panel').addEventListener('click', e => {                     // tapping a choice plays it, even the one already chosen
+  const i = e.target; if (i === $('panel')) return panel(false); if (i.type !== 'radio') return;
+  wake(); if (muted) muteTo(false); const changed = set[i.name] !== i.value; set[i.name] = i.value; save();
+  if (i.name === 'point') ac?.state === 'running' ? sfx.point() : setTimeout(sfx.point, 120); else if (changed) tune(); });
+for (const k of ['mvol', 'svol']) { $(k).addEventListener('input', e => { set[k] = +e.target.value; levels(); save(); }); }
+$('svol').addEventListener('change', () => sfx.point());
+$('panel').querySelector('form').addEventListener('submit', e => { e.preventDefault(); panel(false); });
+
+// ---------- game state ----------
+let W = 144, H = 256, sky, mode = 'ready', t = 0, tMode = 0, scroll = 0, score = 0, fresh = false, shake = 0, flash = 0;
+let bird, list, bits = [], lastY;
+const ash = Array.from({length: 26}, () => ({x: Math.random(), y: Math.random(), v: .4 + Math.random(), s: Math.random() < .25 ? 2 : 1}));
+const floor = () => H - GROUND;
+const setMode = m => { mode = m; tMode = 0; };
+function reset() { bird = {x: Math.round(Math.min(W * .3, 90)), y: floor() * .48, v: 0, a: 0, f: 1}; list = []; score = 0; fresh = false; lastY = floor() * .48; bits = []; setMode('ready'); }
+
+function resize() {
+  const d = window.devicePixelRatio || 1, dw = Math.max(1, innerWidth * d), dh = Math.max(1, innerHeight * d);
+  const s = Math.max(1, Math.floor(Math.min(dw / 144, dh / 256))), oldFloor = H - GROUND;
+  W = Math.ceil(dw / s); H = Math.ceil(dh / s); cv.width = W; cv.height = H; cv.style.width = W * s / d + 'px'; cv.style.height = H * s / d + 'px';
+  g.imageSmoothingEnabled = false;
+  // banded, dithered toxic sky
+  let x; [sky, x] = mk(W, H); const cols = ['#4f8587','#6a9a90','#8aae96','#adc09a','#cfcf9c','#ead99f'], F = floor(), bh = F / cols.length;
+  cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, Math.round(i * bh), W, H);
+    if (i) for (let j = 1; j <= 6; j++) for (let a = 0; a < W; a++) if (j % 2 ? (a + j) % (j > 3 ? 8 : 2) === 0 : (a + j) % 4 === 0) x.fillRect(a, Math.round(i * bh) - j, 1, 1); });
+  const sx = Math.round(W * .7), sy = Math.round(F * .4);
+  [[27, '#dcd9a2'], [21, '#f7edbd']].forEach(([r, c]) => { x.fillStyle = c; for (let y = -r; y <= r; y++) { const q = Math.round(Math.sqrt(r * r - y * y)); x.fillRect(sx - q, sy + y, q * 2, 1); } });
+  x.fillStyle = '#cfcf9c'; x.fillRect(sx - 27, sy + 6, 38, 2); x.fillRect(sx - 8, sy + 12, 36, 2);
+  // smog
+  [[.12, .2, 40], [.62, .13, 52], [.3, .33, 34]].forEach(([a, b, w]) => { const cx = Math.round(a * W), cy = Math.round(b * F); x.fillStyle = '#adc09a'; x.fillRect(cx, cy, w, 4); x.fillRect(cx + 6, cy - 3, w - 18, 3); x.fillRect(cx + 12, cy - 5, 12, 2); x.fillStyle = '#8aae96'; x.fillRect(cx + 3, cy + 4, w - 9, 2); });
+  if (bird) { const k = floor() / oldFloor; bird.y *= k; list.forEach(p => p.y *= k); lastY *= k; if (mode === 'ready') bird.x = Math.round(Math.min(W * .3, 90)); }
+}
+
+function addPipe(x) { const gap = gapFor(score + list.filter(p => !p.done).length), lo = gap / 2 + 24, hi = floor() - gap / 2 - 24;
+  const y = clamp(lastY + (Math.random() * 2 - 1) * 88, lo, hi); lastY = y; list.push({x, y, gap, k: Math.floor(Math.random() * 4), done: false}); }
+function flap() {
+  if (mode === 'ready') { setMode('play'); addPipe(Math.max(W + 20, bird.x + 130)); }
+  if (mode === 'play') { bird.v = FLAP; bird.f = 0; sfx.flap();
+    if (!calm) for (let i = 0; i < 2; i++) bits.push({x: bird.x - 8, y: bird.y + 4, vx: -30 - Math.random() * 30, vy: 20 + Math.random() * 30, l: .4, c: '#fbf5e4'}); }
+  else if (mode === 'over' && tMode > .55) reset();
+}
+function die(ground) {
+  sfx.hit(); if (!ground) sfx.honk(); if (!calm) { shake = .3; flash = .12; }
+  for (let i = 0; i < 12; i++) bits.push({x: bird.x, y: bird.y, vx: (Math.random() - .5) * 130, vy: -Math.random() * 110, l: .9, c: ['#fbf5e4', '#7a5338', '#35c3f5'][i % 3]});
+  if (score > best) { best = score; fresh = true; save(); }
+  if (!ground) bird.v = Math.min(bird.v, -60);
+  setMode(ground ? 'over' : 'fall');
+}
+// forgiving circle against rectangle
+const touches = (x, y, w, h) => { const r = 6.5, dx = bird.x - clamp(bird.x, x, x + w), dy = bird.y - clamp(bird.y, y, y + h); return dx * dx + dy * dy < r * r; };
+
+function step(dt) {
+  t += dt; tMode += dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+  bits = bits.filter(b => { b.l -= dt; b.vy += 200 * dt; b.x += b.vx * dt; b.y += b.vy * dt; return b.l > 0 && b.y < floor(); });
+  if (mode === 'ready') { scroll += SPEED * dt; bird.y = floor() * .48 + Math.sin(t * 5) * 4; bird.f = Math.floor(t * 9); bird.a = 0; return; }
+  if (mode === 'over') return;
+  bird.v = Math.min(MAXFALL, bird.v + GRAV * dt); bird.y += bird.v * dt;
+  const aim = bird.v < 40 ? -.38 : Math.min(1.45, -.38 + (bird.v - 40) / 75); bird.a += clamp(aim - bird.a, -9 * dt, 6 * dt);
+  if (mode === 'play') {
+    scroll += SPEED * dt; bird.f += dt * 14; if (bird.y < 6) { bird.y = 6; bird.v = Math.max(0, bird.v); }
+    for (const p of list) { p.x -= SPEED * dt; if (!p.done && p.x + PIPE_W / 2 < bird.x) { p.done = true; score++; sfx.point(); } }
+    list = list.filter(p => p.x > -40); const last = list[list.length - 1]; if (last.x < W + 40) addPipe(last.x + SPACING);
+    if (list.some(p => touches(p.x - 2, -99, PIPE_W + 4, 99 + p.y - p.gap / 2) || touches(p.x - 2, p.y + p.gap / 2, PIPE_W + 4, 999))) return die(false);
+  }
+  if (bird.y > floor() - 8) { bird.y = floor() - 8; mode === 'play' ? die(true) : setMode('over'); }
+}
+
+// ---------- drawing ----------
+const tiled = (img, y, k) => { for (let x = -(Math.floor(scroll * k) % TILE); x < W; x += TILE) g.drawImage(img, x, y); };
+const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function capMedal(x, y) {                                                // bottle-cap medals
+  const m = score >= 40 ? ['#d9f4ff','#35c3f5','#1586c9'] : score >= 25 ? ['#ffe884','#d8ab48','#94692a'] : score >= 10 ? ['#fbf5e4','#b9b3a6','#7d766c'] : score >= 5 ? ['#f6bd78','#c4602c','#7a311a'] : null;
+  const disc = (r, c, o = 0) => { for (let j = -r; j <= r; j++) { const q = Math.round(Math.sqrt(r * r - j * j)); box(x - q + o, y + j + o, q * 2 + 1, 1, c); } };
+  if (!m) { disc(10, '#c9b086'); return; }
+  for (let i = 0; i < 14; i++) box(x + Math.cos(i * .449) * 11 - 1, y + Math.sin(i * .449) * 11 - 1, 3, 3, m[2]);
+  disc(10, m[2]); disc(9, m[1]); disc(6, m[0]);
+  box(x - 3, y - 4, 2, 6, m[2]); box(x + 2, y - 4, 2, 6, m[2]); box(x - 4, y + 1, 4, 2, m[2]); box(x + 1, y + 1, 4, 2, m[2]);   // two little feet
+}
+function draw() {
+  const F = floor();
+  g.setTransform(1, 0, 0, 1, 0, 0); if (shake > 0) g.translate(Math.round((Math.random() - .5) * 5), Math.round((Math.random() - .5) * 5));
+  g.drawImage(sky, 0, 0); tiled(far, F - 130, .1); tiled(mid, F - 96, .25); tiled(near, F - 64, .5);
+  for (const a of ash) { const x = (((a.x * W - t * 14 * a.v) % W) + W) % W, y = (a.y * F + (calm ? 0 : t * 9 * a.v)) % F; box(x, y, a.s, 1, '#f4ecc8'); }
+  for (const p of list) { const im = pipes[p.k], x = Math.round(p.x) - 2, a = Math.round(p.y - p.gap / 2), b = Math.round(p.y + p.gap / 2);
+    g.drawImage(im.down, x, a - PIPE_H); g.drawImage(im.up, x, b); }
+  tiled(soil, F, 1);
+  bits.forEach(b => box(b.x, b.y, 2, 2, b.c));
+  const im = mode === 'fall' || mode === 'over' ? deadBird : birds[[0, 1, 2, 1][Math.floor(bird.f) % 4]];
+  g.save(); g.translate(Math.round(bird.x), Math.round(bird.y)); g.rotate(Math.round(bird.a / .13) * .13); g.drawImage(im, -13, -9); g.restore();
+
+  const cx = W / 2, ink = '#2b1d1a';
+  if (mode === 'ready') {
+    text('BOOBY', cx, F * .13, 4, '#35c3f5', ink); text('POCALYPSE', cx, F * .13 + 28, 2, '#fbf5e4', ink);
+    if (calm || t % 1 < .7) text('TAP TO FLAP', cx, F * .68, 1, '#fbf5e4', ink);
+    if (best) text('BEST ' + best, cx, F * .68 + 14, 1, '#ffe884', ink);
+  } else if (mode !== 'over') text(score, cx, F * .09, 4, '#fbf5e4', ink);
+  else {
+    const k = calm ? 1 : Math.min(1, tMode / .3), y = Math.round(F * .3 + (1 - k) * (1 - k) * H), x = Math.round(cx - 58);
+    text('GAME OVER', cx, F * .3 - 24, 2, '#f6bd78', ink);
+    box(x, y, 116, 74, ink); box(x + 1, y + 1, 114, 72, '#c4602c'); box(x + 1, y + 1, 114, 2, '#f6bd78'); box(x + 1, y + 71, 114, 2, '#7a311a'); box(x + 5, y + 5, 106, 64, '#7a311a'); box(x + 6, y + 6, 104, 62, '#ead3a0');
+    [[2, 3], [112, 3], [2, 69], [112, 69]].forEach(([a, b]) => box(x + a, y + b, 2, 2, ink));
+    text('MEDAL', x + 32, y + 11, 1, '#7a311a'); capMedal(x + 32, y + 40);
+    text('SCORE', x + 82, y + 11, 1, '#7a311a'); text(score, x + 82, y + 19, 2, '#fbf5e4', ink);
+    text(fresh ? 'NEW BEST' : 'BEST', x + 82, y + 40, 1, fresh ? '#1586c9' : '#7a311a'); text(best, x + 82, y + 49, 2, '#fbf5e4', ink);
+    if (tMode > .55 && (calm || t % 1 < .7)) text('TAP TO RETRY', cx, y + 86, 1, '#fbf5e4', ink);
+  }
+  if (flash > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .7; box(0, 0, W, H, '#fff'); g.globalAlpha = 1; }
+}
+
+// ---------- input and loop ----------
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); wake(); flap(); });
+for (const n of ['touchstart', 'touchmove']) stage.addEventListener(n, e => e.preventDefault(), {passive: false});
+for (const n of ['touchend', 'pointerup', 'click']) addEventListener(n, wake);          // iOS unlocks sound on release
+for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+addEventListener('keydown', e => { if (paused) { if (e.key === 'Escape') panel(false); return; } if (e.target.closest?.('button') && e.key !== 'ArrowUp') return; if ([' ', 'ArrowUp', 'w', 'Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) { wake(); flap(); } } });
+addEventListener('resize', resize);
+let prev = 0, acc = 0; const DT = 1 / 120;
+function frame(now) { acc += Math.min(.05, (now - prev) / 1000 || 0); prev = now; if (paused) acc = 0; while (acc >= DT) { step(DT); acc -= DT; } draw(); requestAnimationFrame(frame); }
+const start = d => { if (d?.best > best) best = d.best; resize(); reset(); requestAnimationFrame(frame); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({best}));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
