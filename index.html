@@ -585,7 +585,7 @@ const tiled = (img, y, k) => { for (let x = -(Math.floor(scroll * k) % TILE); x 
 const both = (day, dark, x, y) => { if (night < 1) g.drawImage(day, x, y); if (night > 0) { g.globalAlpha = night; g.drawImage(dark, x, y); g.globalAlpha = 1; } };
 const frameOf = (a, n) => ((Math.round(a / Math.PI * n) % n) + n) % n;
 // a layer that follows the hilly path, drawn in two-pixel strips
-const hilly = (img, up, k, h = up) => { const F = floor(), base = Math.floor(scroll * k); for (let x = 0; x < W; x += 2) { const y = Math.round(F - up + away(x)), a = (((base + x) % TILE) + TILE) % TILE, put = q => { g.drawImage(q, a, 0, 2, h, x, y, 2, h); if (y + h < H) g.drawImage(q, a, h - 1, 2, 1, x, y + h, 2, H - y - h); };
+const hilly = (img, up, k, h = up) => { const F = floor(), base = Math.floor(scroll * k); for (let x = -(base & 1); x < W; x += 2) { const y = Math.round(F - up + away(x)), a = (((base + x) % TILE) + TILE) % TILE, put = q => { g.drawImage(q, a, 0, 2, h, x, y, 2, h); if (y + h < H) g.drawImage(q, a, h - 1, 2, 1, x, y + h, 2, H - y - h); };
   if (night < 1) put(img.day); if (night > 0) { g.globalAlpha = night; put(img.night); g.globalAlpha = 1; } } };
 const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const gauge = {}; function gauges() { const q = needs(); for (const [id, left, wait] of [['boost', boostCd, BOOST.wait], ['big', superCd, SUPER.wait]]) { const v = Math.round(left / wait * 20) * 5 + (q === id ? 'n' : ''); if (gauge[id] !== v) { gauge[id] = v; const e = $(id); e.style.setProperty('--left', parseInt(v) + '%'); e.classList.toggle('need', q === id && left <= 0); } } }
