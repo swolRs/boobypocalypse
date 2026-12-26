@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Boobypocalypse</title>
-<meta name="claude:search" content="A one-tap pixel-art arcade game in the spirit of Flappy Bird. The player taps to flap a blue-footed booby through gaps between rusty pipes, over a post-apocalyptic wasteland of ruined towers, dead trees and cracked road. Night falls as the score climbs, toxic barrels drift down on parachutes, and best scores unlock other birds. A harder mode called Meltdown adds moving pipes, tighter gaps and more speed. Keeps a best score per mode, awards bottle-cap medals, and has a settings page with a choice of 8-bit background music and pipe-passing sounds, volume sliders and mute. Works on phones and with a keyboard.">
+<meta name="claude:search" content="A one-tap pixel-art arcade game in the spirit of Flappy Bird. The player taps to flap a blue-footed booby through gaps between rusty pipes, over a post-apocalyptic wasteland of ruined towers, dead trees and cracked road. Night falls as the score climbs, toxic barrels drift down on parachutes, and best scores unlock other birds. Three modes: Regular, Meltdown (moving pipes) and Nuclear (spinning pipe rings, a hilly path, boost and big flap powers). Achievements unlock more birds. Keeps a best score per mode, awards bottle-cap medals, and has a settings page with a choice of 8-bit background music and pipe-passing sounds, volume sliders and mute. Works on phones and with a keyboard.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Boobypocalypse">
 <meta name="theme-color" content="#4f8587">
@@ -18,41 +18,60 @@ html,body{height:100%;margin:0;overflow:hidden;background:#3a2723;overscroll-beh
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:pointer}
 canvas{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
-#mute,#gear{position:fixed;right:10px;top:10px;width:44px;height:44px;padding:8px;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#mute,#gear,#cup{position:fixed;right:10px;top:10px;width:44px;height:44px;padding:8px;border:0;background:none;cursor:pointer;touch-action:manipulation}
 #gear{right:58px}
-#mute svg,#gear svg{width:100%;height:100%;display:block}
+#cup{right:106px}
+#mute svg,#gear svg,#cup svg{width:100%;height:100%;display:block}
 button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid #f7f1e1;outline-offset:2px}
 #mute[aria-pressed=true] .on{display:none}
 #mute[aria-pressed=false] .off{display:none}
-#modes{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;width:min(300px,calc(100% - 32px))}
+#modes{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;width:min(330px,calc(100% - 24px))}
 #modes[hidden]{display:none}
 #modes button{flex:1;min-height:48px;border:3px solid #2b1d1a;background:#fbf5e4;color:#2b1d1a;font:700 16px/1 ui-monospace,Menlo,Consolas,monospace;cursor:pointer;touch-action:manipulation}
 #modes button+button{margin-left:-3px}
 #modes #regular[aria-pressed=true]{background:#35c3f5}
 #modes #hard[aria-pressed=true]{background:#c4602c;color:#fff}
-#panel{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:16px;background:#2b1d1ab3;overflow-y:auto;touch-action:pan-y}
-#panel[hidden]{display:none}
-#panel form{width:100%;max-width:400px;margin:auto;padding:16px;background:#ead3a0;color:#2b1d1a;border:4px solid #2b1d1a;box-shadow:inset 0 0 0 5px #c4602c,inset 0 0 0 7px #7a311a;font:700 16px/1.3 ui-monospace,Menlo,Consolas,monospace}
-#panel h1{margin:6px 0 10px;text-align:center;font-size:26px;line-height:1.1}
-#panel fieldset{margin:0 0 12px;padding:0;border:0}
-#panel legend{padding:0;margin-bottom:6px;color:#7a311a;font-size:17px}
+#modes #nuclear[aria-pressed=true]{background:#a6f04a}
+#powers{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+#powers[hidden]{display:none}
+#powers button{--left:0%;pointer-events:auto;width:112px;height:84px;border:3px solid #2b1d1a;color:#2b1d1a;font:700 16px/1.2 ui-monospace,Menlo,Consolas,monospace;cursor:pointer;touch-action:none}
+#powers svg{display:block;width:44px;height:33px;margin:0 auto 4px;fill:#2b1d1a}
+#boost{background:linear-gradient(#8d8478 var(--left),#ffd23c 0)}
+#big{background:linear-gradient(#8d8478 var(--left),#6fd8ff 0)}
+#powers .need{box-shadow:0 0 0 4px #fbf5e4,0 0 0 7px #2b1d1a}
+#toast{position:fixed;z-index:1;left:50%;top:62px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;background:#ffd84a;color:#2b1d1a;border:3px solid #2b1d1a;font:700 15px/1.3 ui-monospace,Menlo,Consolas,monospace;text-align:center;pointer-events:none}
+#toast[hidden]{display:none}
+#achs{list-style:none;margin:0;padding:0}
+#achs li{padding:8px 10px;margin-bottom:6px;background:#cdb488;border:3px solid #2b1d1a;font-size:15px}
+#achs .won{background:#ffd84a}
+#achs small{display:block;font-weight:400;font-size:13px}
+#achs i{display:block;height:8px;margin-top:5px;border:2px solid #2b1d1a;background:linear-gradient(90deg,#35c3f5 var(--p),#ead3a0 0)}
+.sheet{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:16px;background:#2b1d1ab3;overflow-y:auto;touch-action:pan-y}
+.sheet[hidden]{display:none}
+.sheet form{width:100%;max-width:400px;margin:auto;padding:16px;background:#ead3a0;color:#2b1d1a;border:4px solid #2b1d1a;box-shadow:inset 0 0 0 5px #c4602c,inset 0 0 0 7px #7a311a;font:700 16px/1.3 ui-monospace,Menlo,Consolas,monospace}
+.sheet h1{margin:6px 0 10px;text-align:center;font-size:26px;line-height:1.1}
+.sheet fieldset{margin:0 0 12px;padding:0;border:0}
+.sheet legend{padding:0;margin-bottom:6px;color:#7a311a;font-size:17px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .opts label{position:relative;cursor:pointer}
 .opts input{position:absolute;opacity:0;inset:0}
 .opts span{display:flex;align-items:center;min-height:44px;padding:4px 10px;background:#fbf5e4;border:3px solid #2b1d1a;font-size:15px}
 .opts input:checked+span{background:#35c3f5}
 #birds{grid-template-columns:repeat(3,minmax(0,1fr))}
-#birds span{flex-direction:column;justify-content:center;min-height:84px;padding:6px 2px;font-size:13px;text-align:center}
+#birds span{height:100%;flex-direction:column;justify-content:center;min-height:84px;padding:6px 2px;font-size:13px;text-align:center}
 #birds canvas{position:static;width:52px;height:40px}
 #birds input:disabled+span{background:#cdb488;cursor:default}
 #birds input:disabled+span canvas{filter:brightness(0);opacity:.55}
 .vol{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:4px;font-size:15px}
 .vol input{flex:1;min-width:0;height:44px;margin:0;accent-color:#c4602c}
-#done{width:100%;min-height:48px;border:3px solid #2b1d1a;background:#c4602c;color:#fff;font:inherit;font-size:18px;cursor:pointer;box-shadow:inset 0 3px #f6bd78,inset 0 -3px #7a311a}
+.done{width:100%;min-height:48px;border:3px solid #2b1d1a;background:#c4602c;color:#fff;font:inherit;font-size:18px;cursor:pointer;box-shadow:inset 0 3px #f6bd78,inset 0 -3px #7a311a}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="game" role="img" aria-label="Boobypocalypse game. Tap or press space to flap."></canvas></div>
+<button id="cup" aria-label="Birds and achievements">
+  <svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#2b1d1a" d="M2 0h10v1h2v5h-1v1h-1v1h-2v1H9v2h2v3H3v-3h2V9H4V8H2V7H1V6H0V1h2z"/><path fill="#ffd84a" d="M3 1h8v5h-1v1H9v1H8v4h2v1H4v-1h2V8H5V7H4V6H3zM1 2h1v4H1zM12 2h1v4h-1z"/></svg>
+</button>
 <button id="gear" aria-label="Settings">
   <svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#2b1d1a" d="M5 0h4v2h1V1h3v3h-1v1h2v4h-2v1h1v3h-3v-1H9v2H5v-2H4v1H1v-3h1V9H0V5h2V4H1V1h3v1h1z"/><path fill="#f7f1e1" fill-rule="evenodd" d="M6 1h2v2h2V2h2v2h-1v2h2v2h-2v2h1v2h-2v-1H8v2H6v-2H4v1H2v-2h1V8H1V6h2V4H2V2h2v1h2zM5 5v4h4V5z"/></svg>
 </button>
@@ -60,15 +79,25 @@ button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{ou
   <svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#2b1d1a" d="M0 4h3V3h1V2h1V1h3v12H5v-1H4v-1H3v-1H0z"/><path fill="#f7f1e1" d="M1 5h3V4h1V3h1V2h1v10H6v-1H5v-1H4V9H1z"/>
   <path class="on" fill="#f7f1e1" d="M9 5h1v4H9zM11 3h1v8h-1z"/><path class="off" fill="#e2552b" d="M9 5h1v1H9zM10 6h1v1h-1zM11 7h1v1h-1zM12 8h1v1h-1zM12 5h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1H9z"/></svg>
 </button>
-<div id="modes" role="group" aria-label="Difficulty"><button id="regular" aria-pressed="true">Regular</button><button id="hard" aria-pressed="false">Meltdown</button></div>
-<div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><form>
+<div id="flock" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ftitle"><form>
+  <h1 id="ftitle">Birds and achievements</h1>
+  <fieldset><legend>Pick your bird</legend><div class="opts" id="birds"></div></fieldset>
+  <fieldset><legend>Achievements <span id="tally"></span></legend><ul id="achs"></ul></fieldset>
+  <button class="done" type="submit">Back to the wasteland</button>
+</form></div>
+<div id="powers" hidden>
+  <button id="boost" aria-label="Boost"><svg viewBox="0 0 16 12" shape-rendering="crispEdges"><path d="M1 0h3v1h1v1h1v1h1v1h1v1h1v2H8v1H7v1H6v1H5v1H4v1H1v-1h1v-1h1V9h1V8h1V7h1V5H5V4H4V3H3V2H2V1H1zM7 0h3v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H7v-1h1v-1h1V9h1V8h1V7h1V5h-1V4h-1V3H9V2H8V1H7z"/></svg>Boost</button>
+  <button id="big" aria-label="Big flap"><svg viewBox="0 0 16 12" shape-rendering="crispEdges"><path d="M7 0h2v1h1v1h1v1h1v1h1v1h1v1h-3V5h-1V4H9V3H7v1H6v1H5v1H2V5h1V4h1V3h1V2h1V1h1zM7 6h2v1h1v1h1v1h1v1h1v1h1v1h-3v-1h-1v-1H9V9H7v1H6v1H5v1H2v-1h1v-1h1V9h1V8h1V7h1z"/></svg>Big flap</button>
+</div>
+<div id="toast" role="status" hidden></div>
+<div id="modes" role="group" aria-label="Difficulty"><button id="regular" aria-pressed="true">Regular</button><button id="hard" aria-pressed="false">Meltdown</button><button id="nuclear" aria-pressed="false">Nuclear</button></div>
+<div id="panel" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><form>
   <h1 id="ptitle">Settings</h1>
-  <fieldset><legend>Bird</legend><div class="opts" id="birds"></div></fieldset>
   <fieldset><legend>Music</legend><div class="opts" id="musicOpts"></div>
     <label class="vol" for="mvol">Volume <input id="mvol" type="range" min="0" max="100"></label></fieldset>
   <fieldset><legend>Pipe sound</legend><div class="opts" id="pointOpts"></div>
     <label class="vol" for="svol">Effects <input id="svol" type="range" min="0" max="100"></label></fieldset>
-  <button id="done" type="submit">Back to the wasteland</button>
+  <button id="done" class="done" type="submit">Back to the wasteland</button>
 </form></div>
 <script>
 {
@@ -88,7 +117,11 @@ const PIPE_W = 26, SPACING = 88, GROUND = 46;
 // regular mode, and Meltdown: faster, tighter, and every pipe slides up and down
 const MODES = {
   regular: {speed: 60, gap: n => Math.max(56, 68 - n * .4), sway: () => 0, jump: 88, barrelFrom: 8, barrelOdds: .4, barrelOff: 40, medals: [5, 10, 25, 40]},
-  hard:    {speed: 74, gap: n => Math.max(52, 62 - n * .4), sway: n => Math.min(24, 11 + n * .7), jump: 62, barrelFrom: 4, barrelOdds: .4, barrelOff: 46, medals: [3, 8, 15, 25]}};
+  hard:    {speed: 74, gap: n => Math.max(52, 62 - n * .4), sway: n => Math.min(24, 11 + n * .7), jump: 62, barrelFrom: 4, barrelOdds: .4, barrelOff: 46, medals: [3, 8, 15, 25], label: 'MELTDOWN', ink: '#ff8a4a', num: '#ffb07a'},
+  nuclear: {speed: 78, nuke: true, medals: [3, 6, 12, 20], label: 'NUCLEAR', ink: '#c6f04a', num: '#dcff8a'}};
+// Nuclear: the world climbs and dives along a path; obstacles sit relative to it
+const path = d => { if (!M.nuke || d <= 0) return 0; const k = Math.min(1, d / 420); return k * k * (3 - 2 * k) * 52 * (Math.sin(d / 165) + .5 * Math.sin(d / 77 + 1)); };
+const BOOST = {time: .42, mult: 2.5, wait: 2.6}, SUPER = {v: -450, wait: 2.6};
 let M = MODES.regular, SPEED = M.speed;
 
 // ---------- the booby ----------
@@ -127,10 +160,16 @@ const SKINS = [                                                    // need = bes
   {id: 'red',    name: 'Red-footed',  need: 10, pal: {h:'#fbf5e4', t:'#f0d9a8', b:'#d8c9ad', d:'#3b3431', e:'#fbf5e4', k:'#8cc4ee', K:'#e58a9a', F:'#f04a3a', G:'#b0261f'}},
   {id: 'masked', name: 'Masked',      need: 20, pal: {h:'#fbf5e4', t:'#fbf5e4', b:'#4a4346', d:'#332c2f', e:'#6b6266', Y:'#ffd23c', k:'#f0c040', K:'#c08a24', F:'#8c96a0', G:'#626b75'}},
   {id: 'toxic',  name: 'Toxic',       need: 30, pal: {h:'#a6e84a', t:'#5fae2c', w:'#e6ffb0', s:'#a9d66a', b:'#4f8f3a', d:'#2f6130', e:'#7cc94a', Y:'#ff9be0', k:'#d9b8f2', K:'#9a6fc4', F:'#c35cf0', G:'#8530b5'}},
-  {id: 'gold',   name: 'Golden',      need: 45, pal: {h:'#ffd84a', t:'#d99a1e', w:'#fff3b0', s:'#eec55a', b:'#d99a1e', d:'#a5690f', e:'#ffe88a', Y:'#ffffff', k:'#ffb03a', K:'#d07a18', F:'#35c3f5', G:'#1586c9'}}];
+  {id: 'gold',   name: 'Golden',      need: 45, pal: {h:'#ffd84a', t:'#d99a1e', w:'#fff3b0', s:'#eec55a', b:'#d99a1e', d:'#a5690f', e:'#ffe88a', Y:'#ffffff', k:'#ffb03a', K:'#d07a18', F:'#35c3f5', G:'#1586c9'}},
+  {id: 'ghost',  name: 'Ghost',   ach: 'runs',  pal: {o:'#5a7390', h:'#eaf4ff', t:'#cfe2f5', w:'#ffffff', s:'#cfe2f5', b:'#b5cfe8', d:'#8fb0d0', e:'#ffffff', Y:'#9fe0ff', k:'#cfe2f5', K:'#9db8d2', F:'#b5cfe8', G:'#8fb0d0'}},
+  {id: 'hazard', name: 'Hazard',  ach: 'dodge', pal: {h:'#ffd23c', t:'#2b1d1a', w:'#fff3b0', s:'#e0c060', b:'#3a3636', d:'#1f1b1b', e:'#ffd23c', Y:'#ffffff', k:'#a9b2ba', K:'#6c757d', F:'#ffd23c', G:'#2b1d1a'}},
+  {id: 'ember',  name: 'Ember',   ach: 'melt',  pal: {h:'#4a3338', t:'#ff6a2a', w:'#ff9a3a', s:'#d9521c', b:'#3a2529', d:'#ff6a2a', e:'#ffb03a', k:'#a08c8c', K:'#6a5a5a', F:'#ff5a1f', G:'#b5300c'}},
+  {id: 'rusty',  name: 'Rusty',   ach: 'smash', pal: {h:'#e08a45', t:'#8c3a1d', w:'#f6bd78', s:'#c4602c', b:'#9b431f', d:'#5c2415', e:'#e89850', k:'#b9b3a6', K:'#7d766c', F:'#8d8478', G:'#4c4541'}},
+  {id: 'neon',   name: 'Neon',    ach: 'ring',  pal: {h:'#ff6ad5', t:'#ffd0f2', w:'#3a2c78', s:'#2a1f55', b:'#3ce0e6', d:'#1a8fa6', e:'#c8ffff', Y:'#ffffff', k:'#a58cff', K:'#6a4fe0', F:'#f7ff4a', G:'#b8c020'}},
+  {id: 'atomic', name: 'Atomic',  ach: 'mass',  pal: {o:'#1d4a1a', h:'#eaffd0', t:'#7cf04a', w:'#ffffff', s:'#c8ff8a', b:'#7cf04a', d:'#2fae2c', e:'#f4ffd0', Y:'#2b1d1a', p:'#a6ff4a', k:'#ffd23c', K:'#d99a1e', F:'#a6ff4a', G:'#4fc02a'}}];
 for (const k of SKINS) { const pal = {...PAL, ...k.pal}, pose = (body, wing) => { const [c, x] = mk(26, 20); x.drawImage(sprite(body, pal), 0, 0); x.drawImage(sprite(wing, pal), 3, 5); return c; };
   k.fly = WINGS.map(w => pose(BODY, w)); k.dead = pose(DEAD, WINGS[0]); k.bits = [pal.w, pal.b, pal.F]; }
-const skin = () => { const k = SKINS.find(k => k.id === set.skin); return k && k.need <= top() ? k : SKINS[0]; };
+const skin = () => { const k = SKINS.find(k => k.id === set.skin); return k && owned(k) ? k : SKINS[0]; };
 
 // ---------- scenery: each layer is one tile that wraps ----------
 const TILE = 384, lamps = [];                                       // lamps: windows still lit after dark
@@ -221,6 +260,34 @@ const pipes = [0, 1, 2, 3].map(() => { const [c, x] = mk(PIPE_W + 4, PIPE_H), R 
   const f = mk(PIPE_W + 4, PIPE_H); f[1].translate(0, PIPE_H); f[1].scale(1, -1); f[1].drawImage(c, 0, 0);
   return {up: c, down: f[0]}; });
 
+// ---------- nuclear hardware ----------
+const RING = {R: 44, T: 6, half: .48, n: 45}, PROP = {L: 30, T: 6, n: 45, open: 58};   // both look the same after half a turn
+const metal = l => l > .55 ? '#f6bd78' : l > .2 ? '#e89850' : l > -.2 ? '#c4602c' : l > -.6 ? '#8c3a1d' : '#5c2415';
+const raster = (size, f) => { const [c, x] = mk(size, size), h = size / 2; for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const q = f(i + .5 - h, j + .5 - h); if (q) { x.fillStyle = q; x.fillRect(i, j, 1, 1); } } return c; };
+const wrapPi = a => a - Math.PI * Math.round(a / Math.PI);             // angle to the nearest of two opposite arms
+const rings = [], props = [];
+function forge() { if (rings.length) return;
+  const O = '#2b1d1a';
+  for (let i = 0; i < RING.n; i++) { const a = i / RING.n * Math.PI;
+    rings.push(raster(104, (x, y) => { const d = Math.hypot(x, y), e = d - RING.R, q = wrapPi(Math.atan2(y, x) - a), over = (Math.abs(q) - RING.half) * RING.R, lip = over > -7 ? 1.4 : 0;
+      if (Math.abs(e) > RING.T + lip || over > 3) return null; if (Math.abs(e) > RING.T + lip - 1.1 || over > 1.9) return O; if (over > -8 && over < -6.8) return O;
+      const s = Math.abs(q * RING.R) % 12; if (s < .9 && over < -9) return '#5c2415'; if (s > 2 && s < 3.2 && Math.abs(e) < 1) return '#f6bd78';
+      return metal(-(x * .55 + y * .83) / d * e / RING.T); }));
+    const ca = Math.cos(a), sa = Math.sin(a);
+    props.push(raster(84, (x, y) => { const u = x * ca + y * sa, v = -x * sa + y * ca, d = Math.hypot(x, y), T = PROP.T + (Math.abs(u) > PROP.L - 7 ? 1.6 : 0);
+      if (d < 9) return d > 7.8 ? O : d < 2.6 ? O : d < 4 ? '#8d8478' : metal(-(x * .5 + y * .8) / 9);
+      if (Math.abs(u) > PROP.L + 2 || Math.abs(v) > T) return null; if (Math.abs(u) > PROP.L + .9 || Math.abs(v) > T - 1.1) return O;
+      if (Math.abs(Math.abs(u) - PROP.L + 7) < .7) return O; if (Math.abs(u) > 13 && Math.abs(u) % 9 < 1) return '#5c2415';
+      return metal((-sa * .55 * -v - ca * .83 * v) / T); })); }
+}
+const wallArt = (() => { const [c, x] = mk(18, PIPE_H), R = (q, a, b, w, h) => { x.fillStyle = q; x.fillRect(a, b, w, h); };   // brittle wall: boost through it
+  ['#2b1d1a','#6b635c','#8d8478','#b9b3a6','#d8d0bf','#cfc6b4','#b9b3a6','#a79f92','#a79f92','#8d8478','#8d8478','#7d766c','#7d766c','#6b635c','#6b635c','#5a534d','#4c4541','#2b1d1a'].forEach((q, i) => R(q, i, 0, 1, PIPE_H));
+  for (let k = 0; k < 26; k++) { let a = ri(2, 14), b = k * 16 + ri(0, 8); for (let i = 0; i < 12; i++) { R('#2b1d1a', a, b, 1, 1); b++; a = clamp(a + ri(-2, 2), 1, 16); } }
+  for (let b = 14; b < PIPE_H; b += 46) { R('#2b1d1a', 1, b, 16, 13); R('#ffd23c', 2, b + 1, 14, 11); for (const o of [3, 8]) for (let i = 0; i < 9; i++) R('#2b1d1a', o + 1 + (i < 5 ? i : 8 - i), b + 2 + i, 2, 1); }
+  return c; })();
+const stripes = (() => { const [c, x] = mk(PIPE_W + 2, 6); for (let j = 0; j < 6; j++) for (let i = 0; i < PIPE_W + 2; i++) { x.fillStyle = (i + j) % 8 < 4 ? '#ffd23c' : '#2b1d1a'; x.fillRect(i, j, 1, 1); } return c; })();
+const upSign = sprite(['oooooooooooooo','oFFFFFFFFFFFFo','oFFFFFwwFFFFFo','oFFFFwwwwFFFFo','oFFFwwFFwwFFFo','oFFwwFFFFwwFFo','oFFFFFwwFFFFFo','oFFFFwwwwFFFFo','oFFFwwFFwwFFFo','oFFwwFFFFwwFFo','oFFFFFFFFFFFFo','oooooooooooooo']);
+
 // ---------- toxic barrel on a rag parachute ----------
 const barrel = sprite([
   '......oooooooo......',
@@ -264,11 +331,28 @@ function word(str, s, col, line) {
 const text = (str, cx, y, s, col, line) => { const c = word(String(str), s, col, line); g.drawImage(c, Math.round(cx - c.width / 2), Math.round(y)); };
 
 // ---------- sound ----------
-let ac, master, fxBus, musBus, noiseBuf, muted = false, best = 0, bestHard = 0, paused = false;
-const set = {music: 'drift', point: 'cap', skin: 'blue', hard: false, mvol: 55, svol: 80};
-try { best = +localStorage.getItem('booby-best') || 0; bestHard = +localStorage.getItem('booby-best-hard') || 0; muted = localStorage.getItem('booby-mute') === '1'; Object.assign(set, JSON.parse(localStorage.getItem('booby-set') || '{}')); } catch {}
-const save = () => { try { localStorage.setItem('booby-best', best); localStorage.setItem('booby-best-hard', bestHard); localStorage.setItem('booby-mute', muted ? '1' : '0'); localStorage.setItem('booby-set', JSON.stringify(set)); } catch {} };
-const top = () => Math.max(best, bestHard), modeBest = () => set.hard ? bestHard : best;   // birds unlock from either mode
+let ac, master, fxBus, musBus, noiseBuf, muted = false, best = 0, bestHard = 0, bestNuke = 0, paused = false;
+const stats = {runs: 0, pipes: 0, smash: 0, rings: 0, barrels: 0};
+const set = {music: 'drift', point: 'cap', skin: 'blue', level: '', mvol: 55, svol: 80};
+try { best = +localStorage.getItem('booby-best') || 0; bestHard = +localStorage.getItem('booby-best-hard') || 0; bestNuke = +localStorage.getItem('booby-best-nuke') || 0; Object.assign(stats, JSON.parse(localStorage.getItem('booby-stats') || '{}')); muted = localStorage.getItem('booby-mute') === '1'; Object.assign(set, JSON.parse(localStorage.getItem('booby-set') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('booby-best', best); localStorage.setItem('booby-best-hard', bestHard); localStorage.setItem('booby-best-nuke', bestNuke); localStorage.setItem('booby-stats', JSON.stringify(stats)); localStorage.setItem('booby-mute', muted ? '1' : '0'); localStorage.setItem('booby-set', JSON.stringify(set)); } catch {} };
+const top = () => Math.max(best, bestHard, bestNuke), modeBest = () => ({regular: best, hard: bestHard, nuclear: bestNuke})[set.level];
+// id, name, what to do, progress so far, goal
+const ACHS = [
+  ['first', 'First flight', 'Pass your first pipe', () => Math.max(stats.pipes, top()), 1],
+  ['night', 'Night shift', 'Score 15 in one run', top, 15],
+  ['dawn', 'See the sunrise', 'Score 30 in one run', top, 30],
+  ['runs', 'Stubborn booby', 'Crash 50 times', () => stats.runs, 50],
+  ['dodge', 'Barrel dodger', 'Fly past 25 toxic barrels', () => stats.barrels, 25],
+  ['road', 'Road warrior', 'Pass 250 pipes in total', () => stats.pipes, 250],
+  ['melt', 'Meltdown survivor', 'Score 10 in Meltdown', () => bestHard, 10],
+  ['half', 'Half-life', 'Score 5 in Nuclear', () => bestNuke, 5],
+  ['smash', 'Wrecking booby', 'Smash 10 cracked walls', () => stats.smash, 10],
+  ['ring', 'Ringmaster', 'Fly through 10 spinning rings', () => stats.rings, 10],
+  ['mass', 'Critical mass', 'Score 15 in Nuclear', () => bestNuke, 15],
+  ['all', 'All-rounder', 'Score 10 in every mode', () => Math.min(best, bestHard, bestNuke), 10]].map(([id, name, how, now, goal]) => ({id, name, how, now, goal}));
+const won = id => { const a = ACHS.find(a => a.id === id); return a.now() >= a.goal; };
+const owned = k => k.ach ? won(k.ach) : k.need <= top();
 const levels = () => { if (!ac) return; master.gain.value = muted ? 0 : 1; fxBus.gain.value = (set.svol / 100) ** 2 * 1.5; musBus.gain.value = (set.mvol / 100) ** 2 * 1.5; };
 const wake = () => { try {
   if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); fxBus = ac.createGain(); musBus = ac.createGain();
@@ -291,6 +375,8 @@ const POINTS = {
   honk:  ['Booby honk', () => { tone('sawtooth', 330, 392, .08, .1); tone('sawtooth', 415, 294, .14, .1, .09); }],
   thump: ['Soft thump', () => { tone('sine', 190, 70, .16, .5); puff(700, 1, .05, .15); }]};
 const sfx = { flap: () => tone('triangle', 260, 620, .11, .2), point: () => (POINTS[set.point] || POINTS.cap)[1](),
+  boost: () => { puff(1400, .6, .4, .5); tone('sawtooth', 180, 720, .3, .12); }, big: () => { tone('triangle', 180, 900, .28, .32); tone('square', 360, 1400, .2, .05); puff(600, .7, .15, .3); },
+  smash: () => { puff(500, .6, .3, .8); tone('square', 160, 45, .25, .16); tone('triangle', 700, 180, .15, .2); }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .22, .16, .35 + i * .09)),
   hit: () => { tone('sawtooth', 220, 50, .2, .25); puff(900, .8, .12, .5); }, honk: () => tone('sawtooth', 520, 130, .45, .1, .12),
   fizz: () => { for (let i = 0; i < 6; i++) { tone('sine', 300 + i * 90, 700 + i * 160, .08, .14, .05 + i * .06); puff(4200, 1, .1, .25, i * .07); } } };
 
@@ -331,14 +417,21 @@ $('mute').addEventListener('click', e => { wake(); muteTo(!muted); e.currentTarg
 const radios = (id, name, list) => { $(id).innerHTML = list.map(([k, n]) => `<label><input type="radio" name="${name}" id="${name}-${k}" value="${k}"><span>${n}</span></label>`).join(''); };
 radios('musicOpts', 'music', [...Object.entries(TUNES).map(([k, m]) => [k, m.name]), ['off', 'No music']]);
 radios('pointOpts', 'point', Object.entries(POINTS).map(([k, p]) => [k, p[0]]));
-const fill = () => { $('birds').innerHTML = SKINS.map(k => `<label><input type="radio" name="skin" id="skin-${k.id}" value="${k.id}"${k.need > top() ? ' disabled' : ''}><span><canvas width="26" height="20"></canvas>${k.need > top() ? 'Score ' + k.need : k.name}</span></label>`).join('');
+const fill = () => { for (const n of ['music', 'point']) { const e = $(n + '-' + set[n]); if (e) e.checked = true; } $('mvol').value = set.mvol; $('svol').value = set.svol; };
+const roost = () => {
+  $('birds').innerHTML = SKINS.map(k => `<label><input type="radio" name="skin" id="skin-${k.id}" value="${k.id}"${owned(k) ? '' : ' disabled'}><span><canvas width="26" height="20"></canvas>${owned(k) ? k.name : k.ach ? ACHS.find(a => a.id === k.ach).name : 'Score ' + k.need}</span></label>`).join('');
   $('birds').querySelectorAll('canvas').forEach((c, i) => c.getContext('2d').drawImage(SKINS[i].fly[1], 0, 0)); $('skin-' + skin().id).checked = true;
-   for (const n of ['music', 'point']) { const e = $(n + '-' + set[n]); if (e) e.checked = true; } $('mvol').value = set.mvol; $('svol').value = set.svol; };
-const panel = open => { paused = open; $('panel').hidden = !open; if (open) { fill(); $('panel').scrollTop = 0; $('done').focus({preventScroll: true}); } else $('gear').blur(); };
+  $('tally').textContent = ACHS.filter(a => won(a.id)).length + ' of ' + ACHS.length;
+  $('achs').innerHTML = ACHS.map(a => { const n = Math.min(a.now(), a.goal), prize = SKINS.find(k => k.ach === a.id); return `<li class="${n >= a.goal ? 'won' : ''}">${a.name}<small>${a.how}${prize ? '. Unlocks ' + prize.name : ''}. ${n >= a.goal ? 'Done!' : n + ' of ' + a.goal}</small>${n >= a.goal ? '' : `<i style="--p:${n / a.goal * 100}%"></i>`}</li>`; }).join(''); };
+const sheet = (id, open) => { paused = open; for (const k of ['panel', 'flock']) $(k).hidden = !(open && k === id); if (open) { id === 'panel' ? fill() : roost(); $(id).querySelector('.done').focus({preventScroll: true}); $(id).scrollTop = 0; } else document.activeElement?.blur(); };
+const panel = open => sheet('panel', open);
+$('cup').addEventListener('click', () => { wake(); sheet('flock', true); });
+$('flock').addEventListener('click', e => { if (e.target === $('flock')) return sheet('flock', false); if (e.target.name === 'skin') { set.skin = e.target.value; save(); } });
+$('flock').querySelector('form').addEventListener('submit', e => { e.preventDefault(); sheet('flock', false); });
 $('gear').addEventListener('click', () => { wake(); panel(true); });
 $('panel').addEventListener('click', e => {                     // tapping a choice plays it, even the one already chosen
   const i = e.target; if (i === $('panel')) return panel(false); if (i.type !== 'radio') return;
-  wake(); if (i.name === 'skin') { set.skin = i.value; save(); return; }
+  wake();
   if (muted) muteTo(false); const changed = set[i.name] !== i.value; set[i.name] = i.value; save();
   if (i.name === 'point') ac?.state === 'running' ? sfx.point() : setTimeout(sfx.point, 120); else if (changed) tune(); });
 for (const k of ['mvol', 'svol']) { $(k).addEventListener('input', e => { set[k] = +e.target.value; levels(); save(); }); }
@@ -347,16 +440,17 @@ $('panel').querySelector('form').addEventListener('submit', e => { e.preventDefa
 
 // ---------- game state ----------
 let W = 144, H = 256, sky, nightSky, night = 0, barrels = [], unlocked = false, mode = 'ready', t = 0, tMode = 0, scroll = 0, score = 0, fresh = false, shake = 0, flash = 0;
-let bird, list, bits = [], lastY;
+let bird, list, bits = [], lastY, nukeSky, dist = 0, spawned = 0, sinceTrick = 0, boostT = 0, boostCd = 0, superCd = 0, trail = [];
 const ash = Array.from({length: 26}, () => ({x: Math.random(), y: Math.random(), v: .4 + Math.random(), s: Math.random() < .25 ? 2 : 1}));
 const floor = () => H - GROUND;
-const setMode = m => { mode = m; tMode = 0; $('modes').hidden = m !== 'ready' && m !== 'over'; };
-function choose(hard) { set.hard = !!hard; M = hard ? MODES.hard : MODES.regular; SPEED = M.speed; $('regular').setAttribute('aria-pressed', !hard); $('hard').setAttribute('aria-pressed', !!hard); }
-for (const id of ['regular', 'hard']) $(id).addEventListener('click', e => { wake(); choose(id === 'hard'); save(); reset(); e.currentTarget.blur(); });
-function reset() { bird = {x: Math.round(Math.min(W * .3, 90)), y: floor() * .48, v: 0, a: 0, f: 1}; list = []; barrels = []; unlocked = false; score = 0; fresh = false; lastY = floor() * .48; bits = []; setMode('ready'); }
+const setMode = m => { mode = m; tMode = 0; $('powers').hidden = !(M.nuke && m === 'play'); $('modes').hidden = m !== 'ready' && m !== 'over'; };
+const LEVELS = ['regular', 'hard', 'nuclear'];
+function choose(id) { if (!MODES[id]) id = set.hard ? 'hard' : 'regular'; delete set.hard; set.level = id; M = MODES[id]; SPEED = M.speed; if (M.nuke) forge(); for (const k of LEVELS) $(k).setAttribute('aria-pressed', k === id); }
+for (const id of LEVELS) $(id).addEventListener('click', e => { wake(); choose(id); save(); reset(); e.currentTarget.blur(); });
+function reset() { bird = {x: Math.round(Math.min(W * .3, 90)), y: floor() * .48, v: 0, a: 0, f: 1}; list = []; barrels = []; unlocked = false; score = 0; fresh = false; lastY = floor() * .48; bits = []; trail = []; dist = spawned = sinceTrick = boostT = boostCd = superCd = 0; setMode('ready'); }
 
-function paintSky(dark) {                                          // banded, dithered toxic sky
-  const [c, x] = mk(W, H), F = floor(), cols = dark ? ['#121a33','#1a2745','#233755','#304c62','#42646b','#628071'] : ['#4f8587','#6a9a90','#8aae96','#adc09a','#cfcf9c','#ead99f'], bh = F / cols.length;
+function paintSky(dark, nuke) {                                          // banded, dithered toxic sky
+  const [c, x] = mk(W, H), F = floor(), cols = dark ? ['#121a33','#1a2745','#233755','#304c62','#42646b','#628071'] : nuke ? ['#1f3b36','#2f5a44','#4f7d48','#7fa04a','#b5c455','#e6e27a'] : ['#4f8587','#6a9a90','#8aae96','#adc09a','#cfcf9c','#ead99f'], bh = F / cols.length;
   cols.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, Math.round(i * bh), W, H);
     if (i) for (let j = 1; j <= 6; j++) for (let a = 0; a < W; a++) if (j % 2 ? (a + j) % (j > 3 ? 8 : 2) === 0 : (a + j) % 4 === 0) x.fillRect(a, Math.round(i * bh) - j, 1, 1); });
   const disc = (cx, cy, r, q) => { x.fillStyle = q; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } };
@@ -364,8 +458,13 @@ function paintSky(dark) {                                          // banded, di
   if (dark) {
     for (let i = 0; i < W * F / 420; i++) { x.fillStyle = i % 5 ? '#8fa3bd' : '#f4ecc8'; const a = (i * 7919) % W, b = (i * 104729) % Math.round(F * .62); x.fillRect(a, b, 1, 1); if (i % 17 === 0) { x.fillRect(a - 1, b, 3, 1); x.fillRect(a, b - 1, 1, 3); } }
     disc(sx, sy, 19, '#3a5670'); disc(sx, sy, 15, '#dfe8cf'); disc(sx - 5, sy - 4, 4, '#b9c8b4'); disc(sx + 5, sy + 5, 3, '#b9c8b4'); disc(sx + 6, sy - 6, 2, '#b9c8b4');
+  } else if (nuke) {                                                // mushroom cloud on the horizon
+    const mx = Math.round(W * .6), my = Math.round(F * .42);
+    for (const [o, q, z] of [[0, '#94a84a', 3], [-2, '#d9d676', 0], [-5, '#fbf5c0', -5]]) { [[0, 0, 22], [-20, 5, 14], [20, 5, 14], [-9, -11, 14], [11, -9, 13]].forEach(([a, b, R]) => disc(mx + a + o, my + b + o, R + z, q));
+      x.fillRect(mx - 8 - z + o, my, 16 + z * 2, F - my); [[-15, F - 62, 9], [15, F - 58, 9], [0, F - 64, 12]].forEach(([a, b, R]) => disc(mx + a + o, b + o, R + z, q)); }
+    x.fillStyle = '#94a84a'; x.fillRect(mx - 30, my + 12, 60, 3); x.fillRect(mx - 20, my + 17, 40, 2); x.fillRect(mx - 14, my - 4, 16, 2); x.fillRect(mx + 6, my + 3, 14, 2);
   } else { disc(sx, sy, 27, '#dcd9a2'); disc(sx, sy, 21, '#f7edbd'); x.fillStyle = '#cfcf9c'; x.fillRect(sx - 27, sy + 6, 38, 2); x.fillRect(sx - 8, sy + 12, 36, 2); }
-  [[.12, .2, 40], [.62, .13, 52], [.3, .33, 34]].forEach(([a, b, w]) => { const cx = Math.round(a * W), cy = Math.round(b * F); x.fillStyle = dark ? '#304c62' : '#adc09a'; x.fillRect(cx, cy, w, 4); x.fillRect(cx + 6, cy - 3, w - 18, 3); x.fillRect(cx + 12, cy - 5, 12, 2); x.fillStyle = dark ? '#233755' : '#8aae96'; x.fillRect(cx + 3, cy + 4, w - 9, 2); });
+  [[.12, .2, 40], [.62, .13, 52], [.3, .33, 34]].forEach(([a, b, w]) => { const cx = Math.round(a * W), cy = Math.round(b * F); x.fillStyle = dark ? '#304c62' : nuke ? '#6a8f4a' : '#adc09a'; x.fillRect(cx, cy, w, 4); x.fillRect(cx + 6, cy - 3, w - 18, 3); x.fillRect(cx + 12, cy - 5, 12, 2); x.fillStyle = dark ? '#233755' : nuke ? '#3f6a46' : '#8aae96'; x.fillRect(cx + 3, cy + 4, w - 9, 2); });
   return c;
 }
 function resize() {
@@ -373,35 +472,86 @@ function resize() {
   const s = Math.max(1, Math.floor(Math.min(dw / 144, dh / 256))), oldFloor = H - GROUND;
   W = Math.ceil(dw / s); H = Math.ceil(dh / s); cv.width = W; cv.height = H; cv.style.width = W * s / d + 'px'; cv.style.height = H * s / d + 'px';
   g.imageSmoothingEnabled = false;
-  sky = paintSky(false); nightSky = paintSky(true);
+  sky = paintSky(false); nightSky = paintSky(true); nukeSky = paintSky(false, true);
   if (bird) { const k = floor() / oldFloor; bird.y *= k; list.forEach(p => { p.y *= k; p.base *= k; }); barrels.forEach(b => b.y *= k); lastY *= k; if (mode === 'ready') bird.x = Math.round(Math.min(W * .3, 90)); }
 }
 
-function addPipe(x) { const n = score + list.filter(p => !p.done).length, gap = M.gap(n), sway = M.sway(n), edge = sway ? 20 : 24, lo = gap / 2 + edge + sway, hi = floor() - gap / 2 - edge - sway;
+// Nuclear course: a short scripted warm-up, then a shuffle. Tricks (wall, stack) need a power, so they are spread out.
+const WARMUP = ['pipe', 'crush', 'wall', 'pipe', 'ring', 'pipe', 'stack', 'crush', 'prop'];
+function addNuke() {
+  const F = floor(), last = list[list.length - 1], n = spawned++, rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], RT = RING.R + RING.T;
+  let type = WARMUP[n]; if (!type) type = sinceTrick >= 3 && (rnd() < .45 || sinceTrick >= 6) ? pick(['wall', 'stack']) : pick(['pipe', 'pipe', 'crush', 'crush', 'ring', 'ring', 'prop']);
+  sinceTrick = type === 'wall' || type === 'stack' ? 0 : sinceTrick + 1;
+  const high = x => path(dist + x - bird.x);                             // path height where an obstacle at screen x will stand
+  const put = (type, w, y, lead, more) => { const q = list[list.length - 1], end = q && q.x + q.w, climb = q && Math.abs(y + high(end + lead + w / 2) - lastY - high(end - q.w / 2));
+    const x = q ? end + lead + Math.max(0, climb - 45) * .75 : Math.max(W + 20, bird.x + 130);
+    list.push({type, x, w, y, base: y, sway: 0, gap: 60, ph: rnd() * 6.28, spin: 0, k: Math.floor(rnd() * 4), done: false, ...more}); lastY = y; return list[list.length - 1]; };
+  const lead = !last ? 0 : last.type === 'wall' || last.type === 'tall' ? 112 : 62, near = (lo, hi) => clamp(lastY + (rnd() * 2 - 1) * 60, lo, hi), turn = (rnd() < .5 ? -1 : 1);
+  if (type === 'wall') put('wall', 14, lastY, lead + 6);
+  else if (type === 'ring') put('ring', RT * 2, near(RT + 14, F - RT - 8), lead + 26, {spin: turn * (.75 + Math.min(.5, n * .015))});
+  else if (type === 'prop') put('prop', 78, near(70, F - 66), lead + 4, {spin: turn * (1.2 + Math.min(.4, n * .012))});
+  else if (type === 'stack') { put('pipe', PIPE_W, F - 54, lead, {gap: 66}); const need = F - 156, d = clamp(need / 152 * SPEED * .8, 28, 60);
+    const low = list[list.length - 1], x = low.x + PIPE_W + d, y = clamp(92 + high(low.x + 13) - high(x + 13), 50, 130);   // same real climb uphill or down
+    list.push({type: 'tall', x, w: PIPE_W, y, base: y, sway: 0, gap: 0, ph: 0, spin: 0, k: 2, done: false}); lastY = y + 6; }
+  else { const crush = type === 'crush', sway = crush ? 0 : Math.min(15, 7 + n * .4), gap = Math.max(60, 68 - n * .3), y = near(gap / 2 + 26 + sway, F - gap / 2 - 24 - sway), was = lastY, p = put('pipe', PIPE_W, y, lead, {gap, sway, pinch: crush ? 10 : 0});
+    const sp = [(y + was) / 2 - 46, (y + was) / 2 + 46].filter(v => v > 34 && v < F - 24);
+    if (n >= 9 && last.type === 'pipe' && rnd() < .35 && sp.length) barrels.push({x: p.x - lead / 2, y: pick(sp), t: rnd() * 6}); }
+}
+// where an obstacle is tt seconds from now
+const midAt = (p, tt = 0) => p.sway ? p.base + Math.sin(p.ph + tt * 2) * p.sway : p.y;
+const gapAt = (p, tt = 0) => p.pinch ? p.gap + Math.sin(p.ph + tt * 2.4) * p.pinch : p.gap;
+const away = (x, ds = 0) => path(dist + ds + x - bird.x) - path(dist + ds);          // path height at screen x, compared with the bird's
+// what the bird would hit at height y, ds pixels and tt seconds from now
+function hits(y, ds = 0, tt = 0, boosting = false) {
+  const bx = bird.x, rect = (x, a, w, h, R = 6.5) => { const dx = bx - clamp(bx, x, x + w), dy = y - clamp(y, a, a + h); return dx * dx + dy * dy < R * R; };
+  if (!boosting) for (const b of barrels) { const x = b.x - ds; if (Math.abs(x - bx) < 20 && rect(x - BAR.w / 2, b.y + Math.sin(b.t + tt * 2.2) * BAR.bob + away(x, ds) - BAR.h / 2, BAR.w, BAR.h)) return 'toxic'; }
+  for (const p of list) { const x = p.x - ds; if (x > bx + 10 || x + p.w < bx - 10) continue;
+    const cx = x + p.w / 2, o = away(cx, ds), m = midAt(p, tt) + o, posts = v => rect(cx - 15, -999, 30, 999 + m - v) || rect(cx - 15, m + v, 30, 999);
+    if (p.type === 'wall') { if (!boosting && !p.broken && rect(x, -999, p.w, 2999)) return 'wall'; }
+    else if (p.type === 'tall') { if (rect(x - 2, m, p.w + 4, 999)) return 'pipe'; }
+    else if (p.type === 'ring') { if (posts(RING.R + RING.T)) return 'pipe'; const dx = bx - cx, dy = y - m, d = Math.hypot(dx, dy), q = Math.abs(wrapPi(Math.atan2(dy, dx) - p.ph - p.spin * tt)) - RING.half;
+      if (q <= 0 ? Math.abs(d - RING.R) < RING.T + 5.5 : Math.hypot(d - RING.R, q * RING.R) < RING.T + 4.5) return 'pipe'; }
+    else if (p.type === 'prop') { if (posts(PROP.open)) return 'pipe'; const a = p.ph + p.spin * tt, dx = bx - cx, dy = y - m, u = clamp(dx * Math.cos(a) + dy * Math.sin(a), -PROP.L, PROP.L);
+      if (Math.hypot(dx - u * Math.cos(a), dy - u * Math.sin(a)) < PROP.T + 5.5) return 'pipe'; }
+    else if (posts(gapAt(p, tt) / 2)) return 'pipe'; }
+  return null;
+}
+// the power the next trick needs, once it is close enough to matter
+const needs = () => { const p = M.nuke && list.find(p => (p.type === 'wall' && !p.broken || p.type === 'tall') && p.x + p.w > bird.x); return !p || (p.x - bird.x) / SPEED > 2.3 ? '' : p.type === 'wall' ? 'boost' : 'big'; };
+function power(kind) {
+  if (mode !== 'play' || !M.nuke) return;
+  if (kind === 'boost' && boostCd <= 0) { boostT = BOOST.time; boostCd = BOOST.wait; sfx.boost(); }
+  if (kind === 'big' && superCd <= 0) { boostT = 0; bird.v = SUPER.v; bird.f = 0; superCd = SUPER.wait; sfx.big(); for (let i = 0; i < 10; i++) bits.push({x: bird.x + i * 2 - 10, y: bird.y + 8, vx: (i - 5) * 14, vy: 60 + Math.random() * 60, l: .45, c: i % 2 ? '#35c3f5' : '#fbf5e4'}); }
+}
+
+function addPipe(x) { if (M.nuke) return addNuke(); const n = score + list.filter(p => !p.done).length, gap = M.gap(n), sway = M.sway(n), edge = sway ? 20 : 24, lo = gap / 2 + edge + sway, hi = floor() - gap / 2 - edge - sway;
   const y = clamp(lastY + (Math.random() * 2 - 1) * M.jump, lo, hi); 
   // barrels hang between two pipes, well off the straight line from gap to gap
   const mid = (y + lastY) / 2;
   if (n >= M.barrelFrom && list.length && Math.random() < M.barrelOdds && Math.abs(y - lastY) < 60 && !barrels.some(b => b.x > x - SPACING * 1.5)) {
     const spots = [mid - M.barrelOff, mid + M.barrelOff].filter(v => v > 30 && v < floor() - 20);
     if (spots.length) barrels.push({x: x - (SPACING - PIPE_W) / 2, y: spots[Math.floor(Math.random() * spots.length)], t: Math.random() * 6}); }
-  lastY = y; list.push({x, y, base: y, sway, ph: Math.random() * 6.28, gap, k: Math.floor(Math.random() * 4), done: false}); }
+  lastY = y; list.push({x, w: PIPE_W, y, base: y, sway, ph: Math.random() * 6.28, gap, k: Math.floor(Math.random() * 4), done: false}); }
 const barrelY = b => b.y + Math.sin(b.t) * BAR.bob;
 function flap() {
-  if (mode === 'ready') { setMode('play'); addPipe(Math.max(W + 20, bird.x + 130)); }
-  if (mode === 'play') { bird.v = FLAP; bird.f = 0; sfx.flap();
+  if (mode === 'ready') { stats.runs++; setMode('play'); addPipe(Math.max(W + 20, bird.x + 130)); }
+  if (mode === 'play' && boostT <= 0) { bird.v = FLAP; bird.f = 0; sfx.flap();
     if (!calm) for (let i = 0; i < 2; i++) bits.push({x: bird.x - 8, y: bird.y + 4, vx: -30 - Math.random() * 30, vy: 20 + Math.random() * 30, l: .4, c: skin().bits[0]}); }
   else if (mode === 'over' && tMode > .55) reset();
 }
+// anything newly earned since the last look is announced after the crash
+let seenBirds = 0, had = new Set(); const remember = () => { had = new Set(ACHS.filter(a => won(a.id)).map(a => a.id)); seenBirds = SKINS.filter(owned).length; };
+function celebrate() { unlocked = SKINS.filter(owned).length > seenBirds; const news = ACHS.filter(a => won(a.id) && !had.has(a.id)); remember();
+  if (news.length || unlocked) sfx.win(); if (!news.length) return;
+  $('toast').textContent = (news.length > 1 ? 'Achievements: ' : 'Achievement: ') + news.map(a => a.name).join(', '); $('toast').hidden = false; clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function die(ground, toxic) {
   sfx.hit(); if (toxic) sfx.fizz(); else if (!ground) sfx.honk(); if (!calm) { shake = .3; flash = .12; }
   for (let i = 0; i < 12; i++) bits.push({x: bird.x, y: bird.y, vx: (Math.random() - .5) * 130, vy: -Math.random() * 110, l: .9, c: toxic ? ['#a6f04a', '#5fae2c', '#e6ffb0'][i % 3] : skin().bits[i % 3]});
-  if (score > modeBest()) { unlocked = SKINS.some(k => k.need > top() && k.need <= score); if (set.hard) bestHard = score; else best = score; fresh = true; save(); }
+  if (score > modeBest()) { if (M.nuke) bestNuke = score; else if (set.level === 'hard') bestHard = score; else best = score; fresh = true; }
+  save(); celebrate(); boostT = 0;
   if (!ground) bird.v = Math.min(bird.v, -60);
   setMode(ground ? 'over' : 'fall');
 }
-// forgiving circle against rectangle
-const touches = (x, y, w, h) => { const r = 6.5, dx = bird.x - clamp(bird.x, x, x + w), dy = bird.y - clamp(bird.y, y, y + h); return dx * dx + dy * dy < r * r; };
-
 function step(dt) {
   t += dt; tMode += dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
   bits = bits.filter(b => { b.l -= dt; b.vy += 200 * dt; b.x += b.vx * dt; b.y += b.vy * dt; return b.l > 0 && b.y < floor(); });
@@ -409,16 +559,23 @@ function step(dt) {
   night = clamp(night + Math.sign(dark - night) * dt / 2.5, 0, 1); if (Math.abs(dark - night) < .004) night = dark;
   if (mode === 'ready') { scroll += SPEED * dt; bird.y = floor() * .48 + Math.sin(t * 5) * 4; bird.f = Math.floor(t * 9); bird.a = 0; return; }
   if (mode === 'over') return;
-  bird.v = Math.min(MAXFALL, bird.v + GRAV * dt); bird.y += bird.v * dt;
+  const boosting = boostT > 0, sp = SPEED * (boosting ? BOOST.mult : 1);
+  if (boosting) bird.v = 0; else { bird.v = Math.min(MAXFALL, bird.v + GRAV * dt); bird.y += bird.v * dt; }
+  if (mode === 'play' && M.nuke) { if (!boosting) bird.y -= path(dist + sp * dt) - path(dist); dist += sp * dt; boostT = Math.max(0, boostT - dt); boostCd = Math.max(0, boostCd - dt); superCd = Math.max(0, superCd - dt);
+    if (boosting && !calm && t % .04 < dt) trail.push({x: bird.x, y: bird.y, l: .25}); }
+  trail = trail.filter(q => { q.l -= dt; q.x -= sp * dt; return q.l > 0; });
   const aim = bird.v < 40 ? -.38 : Math.min(1.45, -.38 + (bird.v - 40) / 75); bird.a += clamp(aim - bird.a, -9 * dt, 6 * dt);
   if (mode === 'play') {
-    scroll += SPEED * dt; bird.f += dt * 14; if (bird.y < 6) { bird.y = 6; bird.v = Math.max(0, bird.v); }
-    for (const p of list) { p.x -= SPEED * dt; if (p.sway) { p.ph += dt * 2; p.y = p.base + Math.sin(p.ph) * p.sway; } if (!p.done && p.x + PIPE_W / 2 < bird.x) { p.done = true; score++; sfx.point(); } }
-    list = list.filter(p => p.x > -40); const last = list[list.length - 1]; if (last.x < W + 40) addPipe(last.x + SPACING);
-    for (const b of barrels) { b.x -= SPEED * dt; b.t += dt * 2.2; if (!calm && Math.random() < dt * 2.5) bits.push({x: b.x + Math.random() * 8 - 4, y: barrelY(b) + 6, vx: -SPEED, vy: 10, l: .7, c: '#a6f04a'}); }
+    scroll += sp * dt; bird.f += dt * 14; if (bird.y < 6) { bird.y = 6; bird.v = Math.max(0, bird.v); }
+    for (const p of list) { p.x -= sp * dt; p.ph += dt * (p.spin || (p.pinch ? 2.4 : p.sway ? 2 : 0)); if (p.sway) p.y = midAt(p);
+      if (p.spin && !p.timed && p.x < W + 6) { p.timed = true; p.ph = (p.type === 'ring' ? Math.PI / 2 : 0) + (Math.random() - .5) * .7 - p.spin * (p.x + p.w / 2 - bird.x) / SPEED; }   // set just off screen, so there is always an opening on arrival
+      if (boosting && p.type === 'wall' && !p.broken && p.x < bird.x + 9 && p.x + p.w > bird.x - 9) { p.broken = true; stats.smash++; sfx.smash(); if (!calm) shake = .2;
+        for (let i = 0; i < 26; i++) bits.push({x: p.x + Math.random() * 14, y: bird.y + (Math.random() - .5) * 90, vx: 20 + Math.random() * 130, vy: -90 + Math.random() * 120, l: .9, c: ['#d8d0bf', '#8d8478', '#4c4541', '#ffd23c'][i % 4]}); }
+      if (!p.done && p.x + p.w / 2 < bird.x) { p.done = true; score++; stats.pipes++; if (p.type === 'ring') stats.rings++; sfx.point(); } }
+    list = list.filter(p => p.x > -14 - p.w); const last = list[list.length - 1]; if (last.x < W + (M.nuke ? 240 : 40)) addPipe(last.x + SPACING);
+    for (const b of barrels) { b.x -= sp * dt; b.t += dt * 2.2; if (!b.done && b.x < bird.x - 14) { b.done = true; stats.barrels++; } if (!calm && Math.random() < dt * 2.5) bits.push({x: b.x + Math.random() * 8 - 4, y: barrelY(b) + away(b.x) + 6, vx: -SPEED, vy: 10, l: .7, c: '#a6f04a'}); }
     barrels = barrels.filter(b => b.x > -30);
-    if (barrels.some(b => touches(b.x - BAR.w / 2, barrelY(b) - BAR.h / 2, BAR.w, BAR.h))) return die(false, true);
-    if (list.some(p => touches(p.x - 2, -99, PIPE_W + 4, 99 + p.y - p.gap / 2) || touches(p.x - 2, p.y + p.gap / 2, PIPE_W + 4, 999))) return die(false);
+    const h = hits(bird.y, 0, 0, boosting); if (h) return die(false, h === 'toxic');
   }
   if (bird.y > floor() - 8) { bird.y = floor() - 8; mode === 'play' ? die(true) : setMode('over'); }
 }
@@ -426,7 +583,12 @@ function step(dt) {
 // ---------- drawing ----------
 const tiled = (img, y, k) => { for (let x = -(Math.floor(scroll * k) % TILE); x < W; x += TILE) both(img.day, img.night, x, y); };
 const both = (day, dark, x, y) => { if (night < 1) g.drawImage(day, x, y); if (night > 0) { g.globalAlpha = night; g.drawImage(dark, x, y); g.globalAlpha = 1; } };
+const frameOf = (a, n) => ((Math.round(a / Math.PI * n) % n) + n) % n;
+// a layer that follows the hilly path, drawn in two-pixel strips
+const hilly = (img, up, k, h = up) => { const F = floor(), base = Math.floor(scroll * k); for (let x = 0; x < W; x += 2) { const y = Math.round(F - up + away(x)), a = (((base + x) % TILE) + TILE) % TILE, put = q => { g.drawImage(q, a, 0, 2, h, x, y, 2, h); if (y + h < H) g.drawImage(q, a, h - 1, 2, 1, x, y + h, 2, H - y - h); };
+  if (night < 1) put(img.day); if (night > 0) { g.globalAlpha = night; put(img.night); g.globalAlpha = 1; } } };
 const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const gauge = {}; function gauges() { const q = needs(); for (const [id, left, wait] of [['boost', boostCd, BOOST.wait], ['big', superCd, SUPER.wait]]) { const v = Math.round(left / wait * 20) * 5 + (q === id ? 'n' : ''); if (gauge[id] !== v) { gauge[id] = v; const e = $(id); e.style.setProperty('--left', parseInt(v) + '%'); e.classList.toggle('need', q === id && left <= 0); } } }
 function capMedal(x, y) {                                                // bottle-cap medals
   const [m1, m2, m3, m4] = M.medals, m = score >= m4 ? ['#d9f4ff','#35c3f5','#1586c9'] : score >= m3 ? ['#ffe884','#d8ab48','#94692a'] : score >= m2 ? ['#fbf5e4','#b9b3a6','#7d766c'] : score >= m1 ? ['#f6bd78','#c4602c','#7a311a'] : null;
   const disc = (r, c, o = 0) => { for (let j = -r; j <= r; j++) { const q = Math.round(Math.sqrt(r * r - j * j)); box(x - q + o, y + j + o, q * 2 + 1, 1, c); } };
@@ -438,26 +600,35 @@ function capMedal(x, y) {                                                // bott
 function draw() {
   const F = floor();
   g.setTransform(1, 0, 0, 1, 0, 0); if (shake > 0) g.translate(Math.round((Math.random() - .5) * 5), Math.round((Math.random() - .5) * 5));
-  both(sky, nightSky, 0, 0); tiled(far, F - 130, .1); tiled(mid, F - 96, .25); tiled(near, F - 64, .5);
+  const rise = -path(dist);
+  both(M.nuke ? nukeSky : sky, nightSky, 0, 0); tiled(far, F - 130 + Math.round(rise * .12), .1); tiled(mid, F - 96 + Math.round(rise * .25), .25);
+  if (M.nuke) { box(0, F + rise * .25 - 1, W, H, night > .5 ? '#20253a' : '#605f55'); hilly(near, 64, .5); } else tiled(near, F - 64, .5);
   for (const a of ash) { const x = (((a.x * W - t * 14 * a.v) % W) + W) % W, y = (a.y * F + (calm ? 0 : t * 9 * a.v)) % F; box(x, y, a.s, 1, '#f4ecc8'); }
-  for (const p of list) { const im = pipes[p.k], x = Math.round(p.x) - 2, a = Math.round(p.y - p.gap / 2), b = Math.round(p.y + p.gap / 2);
-    g.drawImage(im.down, x, a - PIPE_H); g.drawImage(im.up, x, b); }
-  for (const b of barrels) g.drawImage(barrel, Math.round(b.x) - 10, Math.round(barrelY(b)) - 16);
-  tiled(soil, F, 1);
+  for (const p of list) { if (p.x > W + 4) continue; const im = pipes[p.k], cx = p.x + p.w / 2, x = Math.round(cx) - 15, m = midAt(p) + away(cx), hung = v => { g.drawImage(im.down, x, Math.round(m - v) - PIPE_H); g.drawImage(im.up, x, Math.round(m + v)); };
+    if (p.type === 'wall') { const a = Math.round(p.x) - 2; if (!p.broken) g.drawImage(wallArt, a, -40); else { g.drawImage(wallArt, 0, 0, 18, 30, a, -4, 18, 30); const y = Math.round(F + away(cx)); g.drawImage(wallArt, 0, 60, 18, 20, a, y - 20, 18, 20); } }
+    else if (p.type === 'tall') { g.drawImage(im.up, x, Math.round(m)); for (const y of [20, 70, 120]) g.drawImage(upSign, x + 8, Math.round(m) + y); }
+    else if (p.type === 'ring') { hung(RING.R + RING.T - 1); g.drawImage(rings[frameOf(p.ph, RING.n)], Math.round(cx) - 52, Math.round(m) - 52); }
+    else if (p.type === 'prop') { hung(PROP.open); g.drawImage(props[frameOf(p.ph, PROP.n)], Math.round(cx) - 42, Math.round(m) - 42); }
+    else { const v = gapAt(p) / 2; hung(v); if (p.pinch) { g.drawImage(stripes, x + 1, Math.round(m - v) - 9); g.drawImage(stripes, x + 1, Math.round(m + v) + 4); } } }
+  for (const b of barrels) g.drawImage(barrel, Math.round(b.x) - 10, Math.round(barrelY(b) + away(b.x)) - 16);
+  if (M.nuke) hilly(soil, 0, 1, GROUND); else tiled(soil, F, 1);
   bits.forEach(b => box(b.x, b.y, 2, 2, b.c));
   const im = mode === 'fall' || mode === 'over' ? skin().dead : skin().fly[[0, 1, 2, 1][Math.floor(bird.f) % 4]];
+  trail.forEach(q => { g.globalAlpha = q.l * 2; g.drawImage(im, Math.round(q.x) - 13, Math.round(q.y) - 9); }); g.globalAlpha = 1;
+  if (boostT > 0) for (let i = 0; i < 5; i++) box(bird.x - 24 - (t * 400 + i * 37) % 40, bird.y - 9 + i * 4, 12, 1, '#fbf5e4');
   g.save(); g.translate(Math.round(bird.x), Math.round(bird.y)); g.rotate(Math.round(bird.a / .13) * .13); g.drawImage(im, -13, -9); g.restore();
 
   const cx = W / 2, ink = '#2b1d1a';
   if (mode === 'ready') {
     text('BOOBY', cx, F * .13, 4, '#35c3f5', ink); text('POCALYPSE', cx, F * .13 + 28, 2, '#fbf5e4', ink);
     if (calm || t % 1 < .7) text('TAP TO FLAP', cx, F * .68, 1, '#fbf5e4', ink);
-    if (set.hard) text('MELTDOWN', cx, F * .13 + 46, 1, '#ff8a4a', ink);
+    if (M.label) text(M.label, cx, F * .13 + 46, 1, M.ink, ink);
+    if (M.nuke) { text('BOOST SMASHES WALLS', cx, F * .68 + 28, 1, '#ffd23c', ink); text('BIG FLAP CLEARS STACKS', cx, F * .68 + 39, 1, '#6fd8ff', ink); }
     if (modeBest()) text('BEST ' + modeBest(), cx, F * .68 + 14, 1, '#ffe884', ink);
-  } else if (mode !== 'over') text(score, cx, F * .09, 4, set.hard ? '#ffb07a' : '#fbf5e4', ink);
+  } else if (mode !== 'over') { text(score, cx, F * .09, 4, M.num || '#fbf5e4', ink); const q = needs(); if (q && (calm || t % .4 < .28)) text(q === 'boost' ? 'BOOST!' : 'BIG FLAP!', cx, F * .09 + 27, 2, q === 'boost' ? '#ffd23c' : '#6fd8ff', ink); }
   else {
     const k = calm ? 1 : Math.min(1, tMode / .3), y = Math.round(F * .3 + (1 - k) * (1 - k) * H), x = Math.round(cx - 58);
-    if (set.hard) text('MELTDOWN', cx, F * .3 - 36, 1, '#ff8a4a', ink);
+    if (M.label) text(M.label, cx, F * .3 - 36, 1, M.ink, ink);
     text('GAME OVER', cx, F * .3 - 24, 2, '#f6bd78', ink);
     box(x, y, 116, 74, ink); box(x + 1, y + 1, 114, 72, '#c4602c'); box(x + 1, y + 1, 114, 2, '#f6bd78'); box(x + 1, y + 71, 114, 2, '#7a311a'); box(x + 5, y + 5, 106, 64, '#7a311a'); box(x + 6, y + 6, 104, 62, '#ead3a0');
     [[2, 3], [112, 3], [2, 69], [112, 69]].forEach(([a, b]) => box(x + a, y + b, 2, 2, ink));
@@ -467,21 +638,24 @@ function draw() {
     if (unlocked) text('NEW BIRD UNLOCKED', cx, y + 102, 1, '#a6f04a', ink);
     if (tMode > .55 && (calm || t % 1 < .7)) text('TAP TO RETRY', cx, y + 86, 1, '#fbf5e4', ink);
   }
+  if (M.nuke && mode === 'play') gauges();
   if (flash > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .7; box(0, 0, W, H, '#fff'); g.globalAlpha = 1; }
 }
 
 // ---------- input and loop ----------
 const stage = $('stage');
 stage.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); wake(); flap(); });
+for (const id of ['boost', 'big']) { $(id).addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); wake(); power(id); }); $(id).addEventListener('touchstart', e => e.preventDefault(), {passive: false}); $(id).addEventListener('click', e => { if (!e.detail) power(id); }); }
 for (const n of ['touchstart', 'touchmove']) stage.addEventListener(n, e => e.preventDefault(), {passive: false});
 for (const n of ['touchend', 'pointerup', 'click']) addEventListener(n, wake);          // iOS unlocks sound on release
 for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
-addEventListener('keydown', e => { if (paused) { if (e.key === 'Escape') panel(false); return; } if (e.target.closest?.('button') && e.key !== 'ArrowUp') return; if ([' ', 'ArrowUp', 'w', 'Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) { wake(); flap(); } } });
+addEventListener('keydown', e => { if (paused) { if (e.key === 'Escape') panel(false); return; } const pw = {ArrowRight: 'boost', d: 'boost', Shift: 'big', f: 'big'}[e.key]; if (pw && mode === 'play') { e.preventDefault(); if (!e.repeat) power(pw); return; }
+  if (e.target.closest?.('button') && e.key !== 'ArrowUp') return; if ([' ', 'ArrowUp', 'w', 'Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) { wake(); flap(); } } });
 addEventListener('resize', resize);
 let prev = 0, acc = 0; const DT = 1 / 120;
 function frame(now) { acc += Math.min(.05, (now - prev) / 1000 || 0); prev = now; if (paused) acc = 0; while (acc >= DT) { step(DT); acc -= DT; } draw(); requestAnimationFrame(frame); }
-const start = d => { if (d?.best > best) best = d.best; if (d?.bestHard > bestHard) bestHard = d.bestHard; choose(set.hard); resize(); reset(); requestAnimationFrame(frame); };
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({best, bestHard}));
+const start = d => { if (d?.best > best) best = d.best; if (d?.bestHard > bestHard) bestHard = d.bestHard; if (d?.bestNuke > bestNuke) bestNuke = d.bestNuke; for (const k in stats) if (d?.stats?.[k] > stats[k]) stats[k] = d.stats[k]; choose(set.level); resize(); reset(); remember(); requestAnimationFrame(frame); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({best, bestHard, bestNuke, stats}));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }
 </script>
